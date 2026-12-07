@@ -32,11 +32,21 @@ const MIN_CLIP_MS = 400
 export const MAX_CLIP_MS = 60_000
 
 /**
- * The worker's origin, without a trailing slash. Unset, there is nowhere to
- * send a clip, so the microphone is not offered at all.
+ * Where clips go, from VITE_WORKER_URL. Any of the three ways the variable
+ * gets written works: the worker's origin, the origin with `/api/v1`, or
+ * the whole endpoint (a deployment set it to the endpoint, and appending
+ * the path again posted to `/api/v1/stt/transcribe/api/v1/stt/transcribe`).
+ * Unset, there is nowhere to send a clip, so the microphone is not offered.
  */
-const WORKER_URL = (import.meta.env.VITE_WORKER_URL ?? '').trim().replace(/\/+$/, '')
-const TRANSCRIBE_URL = WORKER_URL ? `${WORKER_URL}/api/v1/stt/transcribe` : ''
+export function transcribeUrl(raw: string | undefined): string {
+  const base = (raw ?? '').trim().replace(/\/+$/, '')
+  if (!base) return ''
+  if (/\/stt\/transcribe$/.test(base)) return base
+  if (/\/api\/v1$/.test(base)) return `${base}/stt/transcribe`
+  return `${base}/api/v1/stt/transcribe`
+}
+
+const TRANSCRIBE_URL = transcribeUrl(import.meta.env.VITE_WORKER_URL)
 
 export function useVoiceInput({
   onText,
@@ -118,10 +128,12 @@ export function useVoiceInput({
       if (!goneRef.current) onError('micDenied')
       return
     }
-    // Let go while the permission prompt was up: drop the stream rather than
-    // leaving the microphone open with nobody holding the button.
+    // Let go while the permission prompt was up, or before the microphone
+    // had even opened: drop the stream rather than leaving the microphone
+    // open with nobody holding the button, and say why nothing happened.
     if (cancelledRef.current || goneRef.current) {
       stream.getTracks().forEach((track) => track.stop())
+      if (!goneRef.current && !discardRef.current) onError('tooShort')
       return
     }
 

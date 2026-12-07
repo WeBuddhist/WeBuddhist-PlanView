@@ -205,10 +205,12 @@
     "voice": {
       "hold": "按住说话",
       "recording": "录音中…松开即发送",
+      "recordingLocked": "录音中…说完后点停止",
+      "stop": "停止录音",
       "slideToCancel": "滑动取消",
       "transcribing": "正在转写…",
       "micDenied": "麦克风权限被拒绝。请在浏览器中允许后再语音输入。",
-      "tooShort": "太短了。说话时请按住按钮。",
+      "tooShort": "别太快松开，说话时请按住。",
       "nothingHeard": "没有听到声音，请重试。",
       "tooMany": "刚才录音次数过多，请稍等一分钟。",
       "unavailable": "语音输入暂时不可用。",

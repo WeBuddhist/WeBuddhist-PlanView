@@ -203,10 +203,12 @@
     "voice": {
       "hold": "Hold to speak",
       "recording": "Recording… release to send",
+      "recordingLocked": "Recording… tap stop when you're done",
+      "stop": "Stop recording",
       "slideToCancel": "Slide to cancel",
       "transcribing": "Writing it down…",
       "micDenied": "Microphone access was refused. Allow it in your browser to speak a request.",
-      "tooShort": "That was too short. Hold the button while you speak.",
+      "tooShort": "Don't let go so fast — keep holding while you speak.",
       "nothingHeard": "Nothing was heard. Please try again.",
       "tooMany": "Too many recordings just now. Please wait a minute.",
       "unavailable": "Speaking a request isn't available right now.",

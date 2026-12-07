@@ -1,4 +1,5 @@
-import { Check, Forward, SquarePen } from 'lucide-react'
+import { Check, SquarePen } from 'lucide-react'
+import { ShareFatIcon } from './ShareFatIcon'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { useWordedT } from './request-wording'
@@ -50,7 +51,7 @@ export default function RequestBar({
         {shared ? (
           <Check className="size-6" strokeWidth={1.75} aria-hidden="true" />
         ) : (
-          <Forward className="size-6" strokeWidth={1.75} aria-hidden="true" />
+          <ShareFatIcon className="size-6" />
         )}
         {shared ? t('eventView.linkCopied') : t('eventView.share')}
       </button>

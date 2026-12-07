@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Share2, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
+import { ShareFatIcon } from './ShareFatIcon'
 import { cn } from '@/lib/utils'
 import type { EventShare } from './use-event-share'
 
@@ -100,7 +101,7 @@ function EventShareButton({ share: controller }: { share: EventShare }) {
           !found && 'animate-[share-wiggle_20s_ease-in-out_8s_infinite] motion-reduce:animate-none',
         )}
       >
-        {copied ? <Check className="h-7 w-7" /> : <Share2 className="h-7 w-7" />}
+        {copied ? <Check className="h-7 w-7" /> : <ShareFatIcon className="h-7 w-7" />}
         <span className="sr-only" aria-live="polite">
           {copied ? t('eventView.linkCopied') : ''}
         </span>

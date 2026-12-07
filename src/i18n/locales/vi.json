@@ -203,10 +203,12 @@
     "voice": {
       "hold": "Nhấn giữ để nói",
       "recording": "Đang ghi âm… thả ra để gửi",
+      "recordingLocked": "Đang ghi âm… chạm dừng khi nói xong",
+      "stop": "Dừng ghi âm",
       "slideToCancel": "Trượt để hủy",
       "transcribing": "Đang chuyển thành văn bản…",
       "micDenied": "Quyền truy cập micrô đã bị từ chối. Hãy cho phép trong trình duyệt để nói yêu cầu.",
-      "tooShort": "Quá ngắn. Hãy giữ nút trong khi nói.",
+      "tooShort": "Đừng thả tay nhanh quá — hãy giữ nút trong khi nói.",
       "nothingHeard": "Không nghe thấy gì. Vui lòng thử lại.",
       "tooMany": "Bạn vừa ghi âm quá nhiều lần. Vui lòng đợi một phút.",
       "unavailable": "Tính năng nói yêu cầu hiện không khả dụng.",

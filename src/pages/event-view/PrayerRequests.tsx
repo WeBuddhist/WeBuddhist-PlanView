@@ -967,7 +967,7 @@ function Composer({
             {/* WhatsApp's order: the recording strip slides out to the left of
                 the microphone, which stays put under the finger. */}
             <div className="flex items-center justify-end gap-2">
-              {voice.active ? (
+              {voice.stripShown ? (
                 <VoiceStrip voice={voice} />
               ) : (
                 <span className="text-xs text-muted-foreground">
@@ -999,7 +999,7 @@ function Composer({
           maxLength={BODY_MAX_LENGTH}
           // At rest the strip shares the one line with the placeholder.
           placeholder={
-            voice.active && !showIntentions ? '' : t('prayerRequests.composerPlaceholder')
+            voice.stripShown && !showIntentions ? '' : t('prayerRequests.composerPlaceholder')
           }
           aria-label={t('prayerRequests.composerPlaceholder')}
           // In use: a very light wash of the intention's own colour and a
@@ -1019,9 +1019,9 @@ function Composer({
             // a modest box in use with room for the count and the post
             // button inside its foot.
             'transition-[height,background-color,border-color,padding] duration-300 ease-out motion-reduce:transition-none',
-            showIntentions ? 'h-32 pb-12' : 'h-14 border-[#e6dfd3] bg-[#faf7f2]',
+            showIntentions ? 'h-32 pb-14' : 'h-14 border-[#e6dfd3] bg-[#faf7f2]',
             // Room for the microphone at the end of the closed line.
-            voice.supported && !showIntentions && 'pr-14',
+            voice.supported && !showIntentions && 'pr-16',
           )}
         />
         {/* One row, kept mounted, so the microphone is the same button at
@@ -1035,7 +1035,7 @@ function Composer({
               showIntentions ? 'inset-x-6 bottom-5' : 'inset-x-5 top-1/2 -translate-y-1/2',
             )}
           >
-            {voice.active ? (
+            {voice.stripShown ? (
               <VoiceStrip voice={voice} className="pl-1" />
             ) : (
               showIntentions && (

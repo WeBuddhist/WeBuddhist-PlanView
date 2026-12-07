@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { format, parseISO } from 'date-fns'
-import { Calendar, CalendarDays, Check, Clock, ExternalLink, Loader2, MapPin, Play, Share2, Users } from 'lucide-react'
+import { Calendar, CalendarDays, Check, Clock, ExternalLink, Loader2, MapPin, Play, Users } from 'lucide-react'
 import api from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/atom/badge'
@@ -30,6 +30,7 @@ import { SHOW_GET_APP, eventOpenUrl } from '@/lib/app-store'
 import { ENABLE_REQUEST_CHANT } from '@/lib/feature-flags'
 import UserMenu from './UserMenu'
 import EventShareButton from './EventShareButton'
+import { ShareFatIcon } from './ShareFatIcon'
 import { useEventShare, type EventShare } from './use-event-share'
 import ChantSheet from './ChantSheet'
 import type {
@@ -378,7 +379,7 @@ function LiveVideo({
             {share.copied ? (
               <Check className="size-4" aria-hidden="true" />
             ) : (
-              <Share2 className="size-4" aria-hidden="true" />
+              <ShareFatIcon className="size-4" />
             )}
             {share.copied ? t('eventView.linkCopied') : t('eventView.share')}
           </button>

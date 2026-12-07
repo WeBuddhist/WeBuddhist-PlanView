@@ -9,7 +9,6 @@ import {
   RotateCcw,
   RotateCw,
   Search,
-  Share2,
 } from 'lucide-react'
 import api from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -17,6 +16,7 @@ import { track } from '@/lib/track'
 import { pageShareUrl } from '@/lib/share-url'
 import { auth } from '@/firebase'
 import { showFloatingMantra } from './floating-mantra'
+import { ShareFatIcon } from './ShareFatIcon'
 import { showFallingFlowers } from './falling-flowers'
 import { useWordedT } from './request-wording'
 import { AnjaliIcon } from './AnjaliIcon'
@@ -402,7 +402,7 @@ function ChantSheet({
               aria-label={t('eventView.share')}
               className="flex size-11 items-center justify-center rounded-full text-[#222222] transition-colors hover:bg-[#f3f1ee]"
             >
-              <Share2 className="size-5" strokeWidth={1.6} />
+              <ShareFatIcon className="size-5" />
             </button>
           </div>
         </div>

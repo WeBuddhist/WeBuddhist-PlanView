@@ -203,10 +203,12 @@
     "voice": {
       "hold": "按住說話",
       "recording": "錄音中…放開即傳送",
+      "recordingLocked": "錄音中…說完後點停止",
+      "stop": "停止錄音",
       "slideToCancel": "滑動取消",
       "transcribing": "正在轉成文字…",
       "micDenied": "麥克風權限遭拒。請在瀏覽器中允許後再使用語音輸入。",
-      "tooShort": "太短了。說話時請按住按鈕。",
+      "tooShort": "別太快放開，說話時請按住。",
       "nothingHeard": "沒有聽到聲音，請再試一次。",
       "tooMany": "剛才錄音次數過多，請稍等一分鐘。",
       "unavailable": "語音輸入暫時無法使用。",
