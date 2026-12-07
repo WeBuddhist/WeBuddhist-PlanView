@@ -15,6 +15,8 @@ import { Accordion } from '@/components/ui/atom/accordion'
 import { PlanHeader } from '@/pages/plan-view/micro-components/PlanHeader'
 import { PlanFooterNav } from '@/pages/plan-view/micro-components/PlanFooterNav'
 import { AudioPlayerProvider } from '@/pages/plan-view/micro-components/AudioPlayerContext'
+import { LockedDayState } from '@/pages/plan-view/micro-components/LockedDay'
+import { useLockedDay } from '@/pages/plan-view/micro-components/hooks/useLockedDay'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -48,6 +50,7 @@ function PlanDayView() {
     data,
     isLoading: isPlanLoading,
     error: planError,
+    refetch,
   } = useQuery<PlanDay>({
     queryKey: ['planDay', activePlan?.id, date, seriesId, language],
     queryFn: () => getPlanDay(activePlan!.id, date, language),
@@ -58,13 +61,23 @@ function PlanDayView() {
   const imageURL = group?.banner_url ;
   const navigate = useNavigate()
   const error = seriesError ?? planError
+  // A locked day is shown in the plan's frame, with its title and navigation.
+  const { lock, frame, isFrameLoading } = useLockedDay({
+    planId: activePlan?.id,
+    language,
+    error: planError,
+    refetch,
+  })
+  const isLocked = !!lock
+  const page = data ?? frame
   useEffect(() => {
-    if (error && activePlan?.id) {
+    // A locked day stays here, to say when it opens.
+    if (error && activePlan?.id && !isLocked) {
       navigate(`/plan/${activePlan.id}`);
     }
-  }, [error, activePlan?.id]);
+  }, [error, activePlan?.id, isLocked]);
   const audioURL = data?.audio_url;
-  const isLoading = isSeriesLoading || isPlanLoading
+  const isLoading = isSeriesLoading || isPlanLoading || isFrameLoading
 
   function navigateToDate(newDate: string) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -84,11 +97,11 @@ function PlanDayView() {
 
   const plansForSeriesNav = series?.plans?.length ? series.plans : undefined
   const footerNavDates =
-    data &&
+    page &&
     getSeriesStepNavDates(date, {
       plans: plansForSeriesNav,
-      fallbackStartIso: data?.start_date,
-      fallbackEndIso: data?.end_date,
+      fallbackStartIso: page.start_date,
+      fallbackEndIso: page.end_date,
     })
 
   if (!isLoading && series && !activePlan) {
@@ -104,26 +117,26 @@ function PlanDayView() {
       <main className="h-[calc(100dvh - 150px)] overflow-y-auto w-full">
         <div className="mx-auto max-w-[720px] px-5 pt-10 pb-2 sm:px-8 sm:py-16">
           <PlanHeader
-            data={data}
+            data={page}
             date={date}
-            hasError={!!error}
+            hasError={!!error && !isLocked}
             isLoading={isLoading}
             onNavigateToDate={navigateToDate}
             seriesPlansForCalendar={series?.plans}
           />
 
-          {data && (
+          {page && (
             <section className="mb-10 space-y-4 text-center">
               <div className="w-full md:h-80 h-48 overflow-hidden rounded-lg">
                 <img
                   src={imageURL ?? undefined}
-                  alt={data.plan_title}
+                  alt={page.plan_title}
                   className="w-full h-full object-cover object-top"
                 />
               </div>
               <div className="flex flex-col items-center">
                 <h1 className="font-serif text-2xl text-[#3D3D3A]">
-                  {data.plan_description}
+                  {page.plan_description}
                 </h1>
              
               </div>
@@ -131,7 +144,8 @@ function PlanDayView() {
           )}
 
           {isLoading && <PlanViewerSkeleton />}
-          {error && <ErrorState error={error} />}
+          {lock && <LockedDayState lock={lock} />}
+          {error && !isLocked && <ErrorState error={error} />}
           {data && (
             <Accordion
               key={data.date}
@@ -144,7 +158,7 @@ function PlanDayView() {
             </Accordion>
           )}
 
-          {data && footerNavDates && (
+          {page && footerNavDates && (
             <PlanFooterNav
               previousDate={footerNavDates.previousDate}
               nextDate={footerNavDates.nextDate}

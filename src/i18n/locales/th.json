@@ -59,7 +59,10 @@
     "planFallback": "แผน {{index}}"
   },
   "planDayView": {
-    "noPlansInSeries": "ไม่พบแผนในซีรีส์นี้"
+    "noPlansInSeries": "ไม่พบแผนในซีรีส์นี้",
+    "dayLocked": "วันนี้ยังถูกล็อกอยู่",
+    "dayOpensOn": "จะเปิดในวันที่ {{date}}",
+    "dayLockedBody": "ยังไม่เปิด โปรดกลับมาดูภายหลัง"
   },
   "planHeader": {
     "dayOf": "วันที่ {{current}} จาก {{total}}"

@@ -59,7 +59,10 @@
     "planFallback": "Plan {{index}}"
   },
   "planDayView": {
-    "noPlansInSeries": "No plans found in this series."
+    "noPlansInSeries": "No plans found in this series.",
+    "dayLocked": "This day is locked",
+    "dayOpensOn": "It opens on {{date}}.",
+    "dayLockedBody": "It isn't open yet. Check back later."
   },
   "planHeader": {
     "dayOf": "Day {{current}} of {{total}}"

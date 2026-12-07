@@ -59,7 +59,10 @@
     "planFallback": "योजना {{index}}"
   },
   "planDayView": {
-    "noPlansInSeries": "यो शृङ्खलामा कुनै योजना भेटिएन।"
+    "noPlansInSeries": "यो शृङ्खलामा कुनै योजना भेटिएन।",
+    "dayLocked": "यो दिन लक गरिएको छ",
+    "dayOpensOn": "यो {{date}} मा खुल्नेछ।",
+    "dayLockedBody": "यो अझै खुलेको छैन। पछि फेरि हेर्नुहोस्।"
   },
   "planHeader": {
     "dayOf": "दिन {{current}} / {{total}}"

@@ -59,7 +59,10 @@
     "planFallback": "计划 {{index}}"
   },
   "planDayView": {
-    "noPlansInSeries": "该系列下未找到计划。"
+    "noPlansInSeries": "该系列下未找到计划。",
+    "dayLocked": "这一天尚未开放",
+    "dayOpensOn": "将于 {{date}} 开放。",
+    "dayLockedBody": "尚未开放，请稍后再来查看。"
   },
   "planHeader": {
     "dayOf": "第 {{current}} / {{total}} 天"

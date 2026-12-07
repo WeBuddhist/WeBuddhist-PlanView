@@ -59,7 +59,10 @@
     "planFallback": "အစီအစဉ် {{index}}"
   },
   "planDayView": {
-    "noPlansInSeries": "ဤစီးရီးတွင် အစီအစဉ် မတွေ့ပါ။"
+    "noPlansInSeries": "ဤစီးရီးတွင် အစီအစဉ် မတွေ့ပါ။",
+    "dayLocked": "ဤနေ့ကို သော့ခတ်ထားသည်",
+    "dayOpensOn": "{{date}} တွင် ဖွင့်ပါမည်။",
+    "dayLockedBody": "မဖွင့်ရသေးပါ။ နောက်မှ ပြန်ကြည့်ပါ။"
   },
   "planHeader": {
     "dayOf": "{{total}} ရက်အနက် {{current}} ရက်မြောက်"
