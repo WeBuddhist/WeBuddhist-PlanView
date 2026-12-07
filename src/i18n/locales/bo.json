@@ -59,7 +59,10 @@
     "planFallback": "འཆར་གཞི། {{index}}"
   },
   "planDayView": {
-    "noPlansInSeries": "བསྟན་རིམ་འདིར་འཆར་གཞི་མ་རྙེད།"
+    "noPlansInSeries": "བསྟན་རིམ་འདིར་འཆར་གཞི་མ་རྙེད།",
+    "dayLocked": "ཉིན་འདི་ཟྭ་བརྒྱབ་ཡོད།",
+    "dayOpensOn": "{{date}} ལ་ཁ་ཕྱེ་ངེས།",
+    "dayLockedBody": "ད་དུང་ཁ་ཕྱེ་མེད། རྗེས་སུ་ཡང་བསྐྱར་ལྟ་རོགས།"
   },
   "planHeader": {
     "dayOf": "ཉིན། {{current}} / {{total}}"

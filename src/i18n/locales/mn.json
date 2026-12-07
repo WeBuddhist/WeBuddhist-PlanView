@@ -59,7 +59,10 @@
     "planFallback": "Төлөвлөгөө {{index}}"
   },
   "planDayView": {
-    "noPlansInSeries": "Энэ цувралд төлөвлөгөө олдсонгүй."
+    "noPlansInSeries": "Энэ цувралд төлөвлөгөө олдсонгүй.",
+    "dayLocked": "Энэ өдөр түгжээтэй байна",
+    "dayOpensOn": "{{date}}-нд нээгдэнэ.",
+    "dayLockedBody": "Одоогоор нээгдээгүй байна. Дараа дахин үзээрэй."
   },
   "planHeader": {
     "dayOf": "Өдөр {{current}} / {{total}}"

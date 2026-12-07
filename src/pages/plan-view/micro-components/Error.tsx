@@ -1,5 +1,7 @@
 import type { AxiosError } from "axios"
 import { useTranslation } from "react-i18next"
+import { dayLockFromError } from "@/lib/day-lock"
+import { LockedDayState } from "./LockedDay"
 
 /**
  * What the API put in `detail`, as a line of text.
@@ -35,6 +37,8 @@ function detailText(detail: unknown): string | undefined {
 
 export function ErrorState({ error }: { error: Error }) {
     const { t } = useTranslation()
+    const lock = dayLockFromError(error)
+    if (lock) return <LockedDayState lock={lock} />
     const axiosError = error as AxiosError<{ detail?: unknown }>
     const detail = detailText(axiosError.response?.data?.detail)
     const is404 = axiosError.response?.status === 404

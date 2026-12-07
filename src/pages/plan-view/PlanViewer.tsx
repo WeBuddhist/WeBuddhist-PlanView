@@ -16,6 +16,8 @@ import {  isMobile } from 'react-device-detect';
 import AudioPlayer from "./micro-components/AudioPlayer"
 import { AudioPlayerProvider } from "./micro-components/AudioPlayerContext"
 import { getSeriesStepNavDates } from "@/lib/series-utils"
+import { LockedDayState } from "./micro-components/LockedDay"
+import { useLockedDay } from "./micro-components/hooks/useLockedDay"
 
 
 export function PlanViewer() {
@@ -23,13 +25,16 @@ export function PlanViewer() {
   const { planId } = useParams<{ planId: string; date?: string }>()
   const date = params.get('date') ?? undefined
   const language = parseAppLocale(params.get(LANG_QUERY_PARAM)) ?? 'en'
-  const { data, isLoading, error } = useQuery<PlanDay>({
+  const { data, isLoading, error, refetch } = useQuery<PlanDay>({
     queryKey: ["planDay", planId, date, language],
     queryFn: () => getPlanDay(planId!, date, language),
     enabled: !!planId,
     retry: false,
     refetchOnWindowFocus: false,
   })
+  // A locked day is shown in the plan's frame, with its title and navigation.
+  const { lock, frame, isFrameLoading } = useLockedDay({ planId, language, error, refetch })
+  const page = data ?? frame
   const imageURL=useImageURLWithFallback()
   function navigateToDate(newDate: string) {
     window.scrollTo({
@@ -51,11 +56,11 @@ export function PlanViewer() {
     : { type: "single" as const, defaultValue: firstTaskId,collapsible: true }
 
   const footerNavDates =
-    data &&
-    getSeriesStepNavDates(date ?? data.date, {
+    page &&
+    getSeriesStepNavDates(date ?? page.date, {
       plans: undefined,
-      fallbackStartIso: data.start_date,
-      fallbackEndIso: data.end_date,
+      fallbackStartIso: page.start_date,
+      fallbackEndIso: page.end_date,
     })
 
   return (
@@ -63,28 +68,28 @@ export function PlanViewer() {
     <main className="h-[calc(100dvh - 150px)] overflow-y-auto w-full">
       <div className="mx-auto max-w-[720px] px-5 pt-10 pb-2 sm:px-8 sm:py-16">
         <PlanHeader
-          data={data}
+          data={page}
           date={date}
-          hasError={!!error}
-          isLoading={isLoading}
+          hasError={!!error && !lock}
+          isLoading={isLoading || isFrameLoading}
           onNavigateToDate={navigateToDate}
 
         />
-        {data && (
+        {page && (
           <section className="mb-10 space-y-4 text-center">
             <div className="w-full md:h-80 h-48 overflow-hidden rounded-lg">
               <img
                 src={imageURL ?? undefined}
-                alt={data.plan_title}
+                alt={page.plan_title}
                 className="w-full h-full object-cover object-top"
               />
             </div>
             <div className="flex flex-col items-center">
               <h1 className="font-serif text-2xl text-[#3D3D3A]">
-                {data.plan_description}
+                {page.plan_description}
               </h1>
               <p className="text-sm text-[#9a9a9a]">
-                {data.plan_title}
+                {page.plan_title}
               </p>
             </div>
 
@@ -92,7 +97,8 @@ export function PlanViewer() {
         )}
         {isLoading && (
           <PlanViewerSkeleton />)}
-          { error && <ErrorState error={error} />}
+          {lock && <LockedDayState lock={lock} />}
+          {error && !lock && <ErrorState error={error} />}
         { data && (
           <Accordion
             key={data.date}
@@ -110,7 +116,7 @@ export function PlanViewer() {
           </Accordion>
         )}
 
-        {data && footerNavDates && (
+        {page && footerNavDates && (
           <PlanFooterNav
             previousDate={footerNavDates.previousDate}
             nextDate={footerNavDates.nextDate}

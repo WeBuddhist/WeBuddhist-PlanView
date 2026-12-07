@@ -59,7 +59,10 @@
     "planFallback": "Kế hoạch {{index}}"
   },
   "planDayView": {
-    "noPlansInSeries": "Không tìm thấy kế hoạch nào trong loạt bài này."
+    "noPlansInSeries": "Không tìm thấy kế hoạch nào trong loạt bài này.",
+    "dayLocked": "Ngày này đang bị khóa",
+    "dayOpensOn": "Ngày này sẽ mở vào {{date}}.",
+    "dayLockedBody": "Ngày này chưa mở. Vui lòng quay lại sau."
   },
   "planHeader": {
     "dayOf": "Ngày {{current}} / {{total}}"
