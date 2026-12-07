@@ -42,6 +42,8 @@ import { useLoadMoreOnScroll } from './use-load-more-on-scroll'
 import { fallbackMantra, showFloatingMantra } from './floating-mantra'
 import { showFallingFlowers } from './falling-flowers'
 import { useWordedT, type WordedT } from './request-wording'
+import { MicButton, VoiceErrorText, VoiceStrip } from './VoiceInput'
+import { useVoiceComposer } from './use-voice-composer'
 import {
   defaultIntentionSlug,
   intentionBorderFromCatalog,
@@ -667,6 +669,16 @@ function Composer({
   const { hasIdentity, guest, displayName } = useAuth()
   const [body, setBody] = useState('')
 
+  const voice = useVoiceComposer({
+    // Dictation adds to what is already typed rather than replacing it, so a
+    // half-written request survives a change of mind about how to finish it.
+    onText: (text) =>
+      setBody((current) => {
+        const joined = current.trim() ? `${current.trim()} ${text}` : text
+        return joined.slice(0, BODY_MAX_LENGTH)
+      }),
+  })
+
   // Deliberately not focused on arrival: the box opens into its larger form
   // only when the writer taps into it, so the page does not open with a
   // keyboard up or a form already unfolded.
@@ -737,7 +749,7 @@ function Composer({
   const open = trimmed.length > 0
 
   const submit = () => {
-    if (!trimmed || trimmed.length > BODY_MAX_LENGTH) return
+    if (!trimmed || trimmed.length > BODY_MAX_LENGTH || voice.active) return
     // Read the guest name when the post goes out: a guest identity chosen in
     // the dialog just now is not in this render's `guest` yet.
     const send = (guestName?: string) =>
@@ -792,14 +804,16 @@ function Composer({
           )}
         >
           <div className="min-h-0 overflow-hidden">
-          <div className="px-4 pb-2 pt-3">
+          <div className={inCard ? 'px-3 pb-1 pt-1' : 'px-4 pb-2 pt-3'}>
           <fieldset
-          className="flex flex-col gap-2"
+          className={cn('flex flex-col', inCard ? 'gap-1' : 'gap-2')}
           // A tap on a disc must not pull focus off the form first: the
           // blur check above only sees it land on the disc if this runs.
           onMouseDown={(e) => e.preventDefault()}
         >
-          <legend className="pb-1 text-sm font-medium text-[#222222]">
+          {/* The drawer is tight on a phone: the picker explains itself there,
+              so its heading is for screen readers only. */}
+          <legend className={inCard ? 'sr-only' : 'pb-1 text-sm font-medium text-[#222222]'}>
             {t('prayerRequests.chooseIntention')}
           </legend>
           {/* Six to a row, so the six intentions of the spec all sit on one
@@ -832,7 +846,8 @@ function Composer({
                   title={description || label}
                   onClick={() => setIntention(option.slug)}
                   className={cn(
-                    'relative flex w-full min-w-0 flex-col items-center gap-1 rounded-xl border px-0 py-2 transition-colors sm:py-2.5',
+                    'relative flex w-full min-w-0 flex-col items-center gap-1 rounded-xl border px-0 transition-colors',
+                    inCard ? 'gap-0.5 py-1.5' : 'py-2 sm:py-2.5',
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#222222]',
                     on ? '' : 'border-[#e8e6e3] bg-white hover:bg-[#fbfbfb]',
                   )}
@@ -862,7 +877,10 @@ function Composer({
                     </span>
                   )}
                   <span style={{ color: accent }}>
-                    <IntentionIcon intention={option} className="size-5 sm:size-6" />
+                    <IntentionIcon
+                      intention={option}
+                      className={inCard ? 'size-5' : 'size-5 sm:size-6'}
+                    />
                   </span>
                   <span
                     // The name as the catalog and the translation table
@@ -906,9 +924,9 @@ function Composer({
            the sign-in dialog when there is no identity yet), the words under
            them, the count and Post in the foot — in the chosen intention's
            own wash and edge. */
-        <div className="px-3 py-3">
+        <div className="px-3 pb-1 pt-2">
           <div
-            className="flex flex-col gap-2 rounded-2xl border p-4"
+            className="flex flex-col gap-1.5 rounded-2xl border px-3 py-2.5"
             style={{
               background: intentionTintGradientFromCatalog(chosen, chosenColor),
               borderColor: intentionBorderFromCatalog(chosen, chosenColor),
@@ -922,9 +940,9 @@ function Composer({
                   type="button"
                   onClick={() => onRequireIdentity(() => {})}
                   aria-label={t('identity.title')}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#6b6560] text-white shadow-md"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#6b6560] text-white shadow-md"
                 >
-                  <UserRound className="size-5" aria-hidden="true" />
+                  <UserRound className="size-4" aria-hidden="true" />
                 </button>
               )}
               <p className="min-w-0 flex-1 truncate text-sm font-medium text-[#3D3D3A]">
@@ -934,17 +952,36 @@ function Composer({
             <textarea
               value={body}
               autoFocus={autoFocus}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                setBody(e.target.value)
+                voice.clearError()
+              }}
               maxLength={BODY_MAX_LENGTH}
               placeholder={t('prayerRequests.composerPlaceholder')}
               aria-label={t('prayerRequests.composerPlaceholder')}
-              className="block h-24 w-full resize-none border-0 bg-transparent p-0 text-sm leading-relaxed text-[#3D3D3A] placeholder:text-[#4a443f] outline-none"
+              // Three lines: enough to read a request over, small enough
+              // that the drawer leaves the page visible above the keyboard.
+              rows={3}
+              className="block w-full resize-none border-0 bg-transparent p-0 text-sm leading-relaxed text-[#3D3D3A] placeholder:text-[#4a443f] outline-none"
             />
+            {/* WhatsApp's order: the recording strip slides out to the left of
+                the microphone, which stays put under the finger. */}
             <div className="flex items-center justify-end gap-2">
-              <span className="text-xs text-muted-foreground">
-                {body.length}/{BODY_MAX_LENGTH}
-              </span>
-              <Button type="submit" size="sm" disabled={!trimmed || mutation.isPending}>
+              {voice.active ? (
+                <VoiceStrip voice={voice} />
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  {body.length}/{BODY_MAX_LENGTH}
+                </span>
+              )}
+              {voice.supported && (
+                <MicButton voice={voice} disabled={mutation.isPending} />
+              )}
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!trimmed || mutation.isPending || voice.active}
+              >
                 {mutation.isPending ? t('common.loading') : t('prayerRequests.submit')}
               </Button>
             </div>
@@ -955,9 +992,15 @@ function Composer({
         <textarea
           value={body}
           autoFocus={autoFocus}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => {
+            setBody(e.target.value)
+            voice.clearError()
+          }}
           maxLength={BODY_MAX_LENGTH}
-          placeholder={t('prayerRequests.composerPlaceholder')}
+          // At rest the strip shares the one line with the placeholder.
+          placeholder={
+            voice.active && !showIntentions ? '' : t('prayerRequests.composerPlaceholder')
+          }
           aria-label={t('prayerRequests.composerPlaceholder')}
           // In use: a very light wash of the intention's own colour and a
           // darker shade of it for the edge, mixed in CSS from the catalog
@@ -977,21 +1020,47 @@ function Composer({
             // button inside its foot.
             'transition-[height,background-color,border-color,padding] duration-300 ease-out motion-reduce:transition-none',
             showIntentions ? 'h-32 pb-12' : 'h-14 border-[#e6dfd3] bg-[#faf7f2]',
+            // Room for the microphone at the end of the closed line.
+            voice.supported && !showIntentions && 'pr-14',
           )}
         />
-        {showIntentions && (
-          <div className="absolute inset-x-6 bottom-5 flex items-center justify-end gap-2">
-            <span className="text-xs text-muted-foreground">
-              {body.length}/{BODY_MAX_LENGTH}
-            </span>
-            <Button type="submit" size="sm" disabled={!trimmed || mutation.isPending}>
-              {mutation.isPending ? t('common.loading') : t('prayerRequests.submit')}
-            </Button>
+        {/* One row, kept mounted, so the microphone is the same button at
+            rest (alone at the end of the line) and in use (beside Post in the
+            box's foot). It lets taps through to the box underneath except on
+            its own controls. */}
+        {(showIntentions || voice.supported) && (
+          <div
+            className={cn(
+              'pointer-events-none absolute flex items-center justify-end gap-2',
+              showIntentions ? 'inset-x-6 bottom-5' : 'inset-x-5 top-1/2 -translate-y-1/2',
+            )}
+          >
+            {voice.active ? (
+              <VoiceStrip voice={voice} className="pl-1" />
+            ) : (
+              showIntentions && (
+                <span className="text-xs text-muted-foreground">
+                  {body.length}/{BODY_MAX_LENGTH}
+                </span>
+              )
+            )}
+            {voice.supported && <MicButton voice={voice} disabled={mutation.isPending} />}
+            {showIntentions && (
+              <Button
+                type="submit"
+                size="sm"
+                className="pointer-events-auto"
+                disabled={!trimmed || mutation.isPending || voice.active}
+              >
+                {mutation.isPending ? t('common.loading') : t('prayerRequests.submit')}
+              </Button>
+            )}
           </div>
         )}
       </div>
       )}
 
+      <VoiceErrorText voice={voice} />
       {mutation.isError && (
         <p className="text-xs text-destructive">{errorMessage(mutation.error, t)}</p>
       )}
@@ -1283,6 +1352,7 @@ export function PrayerRequests({
         title={t('prayerRequests.composerBar')}
         container={sheetContainer}
         className="lg:hidden"
+        compact
       >
         <Composer
           autoFocus

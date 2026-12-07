@@ -1,35 +1,49 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /**
- * NOT MOUNTED. Kept, with its worker endpoint, for whenever dictation is
- * wanted somewhere — it was built for the request composer and taken back
- * out of it. The worker's `STT_ENABLED` defaults to false to match, so
- * turning this on means rendering a button that calls it *and* enabling it
- * there.
+ * Hold to record, release to transcribe — the recorder behind the request
+ * composer's microphone (see use-voice-composer.ts for the gesture, VoiceInput.tsx for the button).
  *
- * Hold to record, release to transcribe.
- *
- * The clip goes to the worker's Gemini transcription endpoint and comes back
- * as text for the caller to put in the input. Nothing is stored anywhere:
- * the recording lives in memory for the length of one request.
+ * The clip goes to the worker's Gemini transcription endpoint,
+ * `${VITE_WORKER_URL}/api/v1/stt/transcribe`, and comes back as text for the
+ * caller to put in the input. No language hint is sent: the worker detects
+ * it. Nothing is stored anywhere: the recording lives in memory for the
+ * length of one request.
  *
  * `MediaRecorder` picks the container; whatever it chose is sent as the
  * part's content type, because the worker needs a real mime type to decode
- * the clip and browsers differ (Chrome gives webm/opus, Safari mp4).
+ * the clip and browsers differ (Chrome gives webm/opus, Safari mp4, Firefox
+ * ogg/opus).
  */
 export type VoiceStatus = 'idle' | 'recording' | 'transcribing'
+
+/** Why a recording produced no text; each is a `prayerRequests.voice.*` key. */
+export type VoiceError =
+  | 'micDenied'
+  | 'tooShort'
+  | 'nothingHeard'
+  | 'tooMany'
+  | 'unavailable'
+  | 'failed'
 
 /** Below this a "hold" was really a tap: too short to hold any speech. */
 const MIN_CLIP_MS = 400
 /** The worker refuses anything longer; stop before it is wasted effort. */
-const MAX_CLIP_MS = 60_000
+export const MAX_CLIP_MS = 60_000
+
+/**
+ * The worker's origin, without a trailing slash. Unset, there is nowhere to
+ * send a clip, so the microphone is not offered at all.
+ */
+const WORKER_URL = (import.meta.env.VITE_WORKER_URL ?? '').trim().replace(/\/+$/, '')
+const TRANSCRIBE_URL = WORKER_URL ? `${WORKER_URL}/api/v1/stt/transcribe` : ''
 
 export function useVoiceInput({
   onText,
   onError,
 }: {
   onText: (text: string) => void
-  onError: (message: string) => void
+  onError: (error: VoiceError) => void
 }) {
   const [status, setStatus] = useState<VoiceStatus>('idle')
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -40,8 +54,13 @@ export function useVoiceInput({
   const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** A release that landed before the recorder was ready. */
   const cancelledRef = useRef(false)
+  /** The hold was abandoned (slid away, Esc, unmount): drop the clip unsent. */
+  const discardRef = useRef(false)
+  /** Unmounted: no more state updates or callbacks. */
+  const goneRef = useRef(false)
 
   const supported =
+    !!TRANSCRIBE_URL &&
     typeof navigator !== 'undefined' &&
     !!navigator.mediaDevices?.getUserMedia &&
     typeof MediaRecorder !== 'undefined'
@@ -61,10 +80,8 @@ export function useVoiceInput({
       const form = new FormData()
       // A filename is required for the part to arrive as a file upload.
       form.append('audio', blob, 'clip')
-      const response = await fetch('/worker/stt/transcribe', {
-        method: 'POST',
-        body: form,
-      })
+      const response = await fetch(TRANSCRIBE_URL, { method: 'POST', body: form })
+      if (goneRef.current) return
       if (!response.ok) {
         onError(
           response.status === 429
@@ -76,6 +93,7 @@ export function useVoiceInput({
         return
       }
       const data = (await response.json()) as { text?: string }
+      if (goneRef.current) return
       const text = (data.text ?? '').trim()
       if (!text) {
         onError('nothingHeard')
@@ -83,25 +101,26 @@ export function useVoiceInput({
       }
       onText(text)
     } catch {
-      onError('failed')
+      if (!goneRef.current) onError('failed')
     } finally {
-      setStatus('idle')
+      if (!goneRef.current) setStatus('idle')
     }
   }
 
   const start = async () => {
     if (!supported || recorderRef.current || status !== 'idle') return
     cancelledRef.current = false
+    discardRef.current = false
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      onError('micDenied')
+      if (!goneRef.current) onError('micDenied')
       return
     }
     // Let go while the permission prompt was up: drop the stream rather than
     // leaving the microphone open with nobody holding the button.
-    if (cancelledRef.current) {
+    if (cancelledRef.current || goneRef.current) {
       stream.getTracks().forEach((track) => track.stop())
       return
     }
@@ -122,9 +141,10 @@ export function useVoiceInput({
       chunksRef.current = []
       const tooShort = !longEnoughRef.current
       release(recorder)
-      if (tooShort || chunks.length === 0) {
+      if (goneRef.current) return
+      if (discardRef.current || tooShort || chunks.length === 0) {
         setStatus('idle')
-        if (tooShort) onError('tooShort')
+        if (tooShort && !discardRef.current) onError('tooShort')
         return
       }
       void send(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))
@@ -135,6 +155,7 @@ export function useVoiceInput({
     stopTimerRef.current = setTimeout(() => stop(), MAX_CLIP_MS)
   }
 
+  /** Let go: transcribe what was said. */
   const stop = () => {
     cancelledRef.current = true
     const recorder = recorderRef.current
@@ -143,5 +164,25 @@ export function useVoiceInput({
     else release(recorder)
   }
 
-  return { status, supported, start, stop }
+  /** Give up on this hold: the clip is dropped, nothing is sent. */
+  const cancel = () => {
+    discardRef.current = true
+    stop()
+  }
+
+  // Closing the drawer mid-hold must not leave the microphone open.
+  useEffect(() => {
+    goneRef.current = false
+    return () => {
+      goneRef.current = true
+      discardRef.current = true
+      cancelledRef.current = true
+      const recorder = recorderRef.current
+      if (!recorder) return
+      if (recorder.state !== 'inactive') recorder.stop()
+      release(recorder)
+    }
+  }, [])
+
+  return { status, supported, start, stop, cancel }
 }

@@ -202,6 +202,7 @@
     "voice": {
       "hold": "按住说话",
       "recording": "录音中…松开即发送",
+      "slideToCancel": "滑动取消",
       "transcribing": "正在转写…",
       "micDenied": "麦克风权限被拒绝。请在浏览器中允许后再语音输入。",
       "tooShort": "太短了。说话时请按住按钮。",

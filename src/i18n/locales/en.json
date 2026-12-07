@@ -200,6 +200,7 @@
     "voice": {
       "hold": "Hold to speak",
       "recording": "Recording… release to send",
+      "slideToCancel": "Slide to cancel",
       "transcribing": "Writing it down…",
       "micDenied": "Microphone access was refused. Allow it in your browser to speak a request.",
       "tooShort": "That was too short. Hold the button while you speak.",

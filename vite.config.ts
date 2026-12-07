@@ -62,14 +62,6 @@ export default defineConfig(({ mode }) => {
       changeOrigin: true,
       secure: true,
     },
-    // Worker API (speech to text). Strips /worker, so
-    // /worker/stt/transcribe upstream becomes /stt/transcribe.
-    "/worker": {
-      target: target("VITE_WORKER_URL", "http://127.0.0.1:8001"),
-      changeOrigin: true,
-      secure: true,
-      rewrite: (path: string) => path.replace(/^\/worker/, ""),
-    },
     // Keeps the library API behind our own origin, so its host never appears
     // in a browser request and the X-Application and X-API-Key headers are
     // added server-side rather than shipped in the bundle.

@@ -17,6 +17,7 @@ export function BottomSheet({
   container,
   children,
   className,
+  compact = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -24,6 +25,8 @@ export function BottomSheet({
   container: HTMLElement | null
   children: ReactNode
   className?: string
+  /** A shorter header (handle, title, close) for a drawer that has to fit above a phone keyboard. */
+  compact?: boolean
 }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -43,19 +46,39 @@ export function BottomSheet({
             className,
           )}
         >
-          <div className="relative flex shrink-0 items-center justify-center px-4 pb-2 pt-3">
+          <div
+            className={cn(
+              'relative flex shrink-0 items-center justify-center px-4',
+              compact ? 'pb-0 pt-2' : 'pb-2 pt-3',
+            )}
+          >
             <span aria-hidden="true" className="absolute top-2 h-1 w-10 rounded-full bg-[#d9d4cf]" />
-            <DialogPrimitive.Title className="pt-3 text-base font-semibold text-[#3D3D3A]">
+            <DialogPrimitive.Title
+              className={cn(
+                'font-semibold text-[#3D3D3A]',
+                compact ? 'pt-2 text-sm' : 'pt-3 text-base',
+              )}
+            >
               {title}
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
               aria-label="Close"
-              className="absolute right-3 top-4 flex size-8 items-center justify-center rounded-full text-[#6b6560] hover:bg-muted"
+              className={cn(
+                'absolute right-3 flex size-8 items-center justify-center rounded-full text-[#6b6560] hover:bg-muted',
+                compact ? 'top-1.5' : 'top-4',
+              )}
             >
               <XIcon className="size-5" />
             </DialogPrimitive.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div
+            className={cn(
+              'min-h-0 flex-1 overflow-y-auto',
+              compact
+                ? 'pb-[max(0.5rem,env(safe-area-inset-bottom))]'
+                : 'pb-[max(1rem,env(safe-area-inset-bottom))]',
+            )}
+          >
             {children}
           </div>
         </DialogPrimitive.Content>

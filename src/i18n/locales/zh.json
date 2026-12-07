@@ -200,6 +200,7 @@
     "voice": {
       "hold": "按住說話",
       "recording": "錄音中…放開即傳送",
+      "slideToCancel": "滑動取消",
       "transcribing": "正在轉成文字…",
       "micDenied": "麥克風權限遭拒。請在瀏覽器中允許後再使用語音輸入。",
       "tooShort": "太短了。說話時請按住按鈕。",
