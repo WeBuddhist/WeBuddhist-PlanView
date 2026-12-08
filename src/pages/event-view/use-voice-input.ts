@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { backendAccessToken } from '@/auth/backend-token'
+import { auth } from '@/firebase'
+import api from '@/lib/api'
 
 /**
  * Hold to record, release to transcribe — the recorder behind the request
@@ -7,8 +10,9 @@ import { useEffect, useRef, useState } from 'react'
  * The clip goes to the worker's Gemini transcription endpoint,
  * `${VITE_WORKER_URL}/api/v1/stt/transcribe`, and comes back as text for the
  * caller to put in the input. No language hint is sent: the worker detects
- * it. Nothing is stored anywhere: the recording lives in memory for the
- * length of one request.
+ * it. The clip goes with the viewer's backend access token (a signed-in
+ * user's or a guest's), and the worker keeps it for that user in S3 and
+ * stt_recordings. Without a token it is transcribed and dropped.
  *
  * `MediaRecorder` picks the container; whatever it chose is sent as the
  * part's content type, because the worker needs a real mime type to decode
@@ -47,6 +51,31 @@ export function transcribeUrl(raw: string | undefined): string {
 }
 
 const TRANSCRIBE_URL = transcribeUrl(import.meta.env.VITE_WORKER_URL)
+
+/**
+ * Posts one clip. The worker checks only backend tokens, never Firebase ones,
+ * so `token` must be the viewer's backend access token, or null to send the
+ * clip without one.
+ */
+export function postClip(url: string, clip: Blob, token: string | null): Promise<Response> {
+  const form = new FormData()
+  // A filename is required for the part to arrive as a file upload.
+  form.append('audio', clip, 'clip')
+  return fetch(url, {
+    method: 'POST',
+    body: form,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  })
+}
+
+/** A token that cannot be had (the exchange failed) must not cost the transcript. */
+async function viewerToken(): Promise<string | null> {
+  try {
+    return await backendAccessToken(api, auth.currentUser)
+  } catch {
+    return null
+  }
+}
 
 export function useVoiceInput({
   onText,
@@ -87,10 +116,7 @@ export function useVoiceInput({
   const send = async (blob: Blob) => {
     setStatus('transcribing')
     try {
-      const form = new FormData()
-      // A filename is required for the part to arrive as a file upload.
-      form.append('audio', blob, 'clip')
-      const response = await fetch(TRANSCRIBE_URL, { method: 'POST', body: form })
+      const response = await postClip(TRANSCRIBE_URL, blob, await viewerToken())
       if (goneRef.current) return
       if (!response.ok) {
         onError(
