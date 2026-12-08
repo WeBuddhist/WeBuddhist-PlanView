@@ -229,6 +229,8 @@
     "continueAsGuest": "ดำเนินการต่อในฐานะผู้เยี่ยมชม",
     "guestHint": "ไม่ต้องมีบัญชี จะแชร์เฉพาะชื่อของคุณเท่านั้น",
     "signInError": "ลงชื่อเข้าใช้ไม่สำเร็จ โปรดลองอีกครั้ง",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "ลงชื่อเข้าใช้เป็น {{name}}",
     "guestAs": "ผู้เยี่ยมชม: {{name}}",
     "signOut": "ออกจากระบบ",

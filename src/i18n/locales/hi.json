@@ -229,6 +229,8 @@
     "continueAsGuest": "अतिथि के रूप में जारी रखें",
     "guestHint": "खाते की आवश्यकता नहीं। केवल आपका नाम साझा किया जाता है।",
     "signInError": "साइन इन नहीं हो सका। कृपया पुनः प्रयास करें।",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "{{name}} के रूप में साइन इन",
     "guestAs": "अतिथि: {{name}}",
     "signOut": "साइन आउट",

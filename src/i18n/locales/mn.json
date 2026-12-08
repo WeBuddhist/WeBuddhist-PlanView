@@ -229,6 +229,8 @@
     "continueAsGuest": "Зочноор үргэлжлүүлэх",
     "guestHint": "Бүртгэл шаардлагагүй. Зөвхөн таны нэр харагдана.",
     "signInError": "Нэвтэрч чадсангүй. Дахин оролдоно уу.",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "{{name}} нэрээр нэвтэрсэн",
     "guestAs": "Зочин: {{name}}",
     "signOut": "Гарах",

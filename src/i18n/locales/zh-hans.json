@@ -229,6 +229,8 @@
     "continueAsGuest": "以访客身份继续",
     "guestHint": "无需账户，只会分享你的名字。",
     "signInError": "无法登录，请重试。",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "已登录：{{name}}",
     "guestAs": "访客：{{name}}",
     "signOut": "退出",

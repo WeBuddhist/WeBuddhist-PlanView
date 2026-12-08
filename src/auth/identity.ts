@@ -1,10 +1,11 @@
 /**
  * Who is posting and praying on public pages: a Firebase-signed-in user, or a
- * guest known only by a display name and a random key kept in this browser.
+ * backend guest (see guest-session) made from a random key kept in this
+ * browser.
  *
- * The guest key is what lets the backend count a guest's prayers once per
- * person and report `my_prayer_count` back; it is not a secret worth
- * protecting beyond that, so localStorage is fine.
+ * The guest key is the device key the backend knows the guest by: the same
+ * key brings back the same guest. It is not a secret worth protecting beyond
+ * that, so localStorage is fine.
  */
 
 const GUEST_KEY_STORAGE = 'wb.guestKey'
@@ -61,13 +62,14 @@ export function getOrCreateGuestKey(): string {
   return key
 }
 
-/** The stored guest identity, or null until the viewer chose guest mode. */
-export function loadGuestIdentity(): GuestIdentity | null {
-  const name = safeGet(GUEST_NAME_STORAGE)?.trim()
-  if (!name) return null
-  return { key: getOrCreateGuestKey(), name }
+/**
+ * The name a guest gave before guests were backend users, when this browser
+ * still has one: it makes the backend guest for the same key once.
+ */
+export function loadLegacyGuestName(): string | null {
+  return safeGet(GUEST_NAME_STORAGE)?.trim() || null
 }
 
-export function saveGuestName(name: string | null) {
-  safeSet(GUEST_NAME_STORAGE, name)
+export function forgetLegacyGuestName() {
+  safeSet(GUEST_NAME_STORAGE, null)
 }

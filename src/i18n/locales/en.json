@@ -229,6 +229,8 @@
     "continueAsGuest": "Continue as guest",
     "guestHint": "No account needed. Only your name is shared.",
     "signInError": "Couldn't sign in. Please try again.",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "Signed in as {{name}}",
     "guestAs": "Guest: {{name}}",
     "signOut": "Sign out",

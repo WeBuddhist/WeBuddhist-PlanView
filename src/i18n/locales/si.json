@@ -229,6 +229,8 @@
     "continueAsGuest": "අමුත්තෙකු ලෙස ඉදිරියට යන්න",
     "guestHint": "ගිණුමක් අවශ්‍ය නැත. ඔබේ නම පමණක් බෙදා ගැනේ.",
     "signInError": "පුරනය වීමට නොහැකි විය. කරුණාකර නැවත උත්සාහ කරන්න.",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "{{name}} ලෙස පුරනය වී ඇත",
     "guestAs": "අමුත්තා: {{name}}",
     "signOut": "වරන්න",

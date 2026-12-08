@@ -229,6 +229,8 @@
     "continueAsGuest": "Tiếp tục với tư cách khách",
     "guestHint": "Không cần tài khoản. Chỉ tên của bạn được chia sẻ.",
     "signInError": "Không thể đăng nhập. Vui lòng thử lại.",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "Đã đăng nhập: {{name}}",
     "guestAs": "Khách: {{name}}",
     "signOut": "Đăng xuất",

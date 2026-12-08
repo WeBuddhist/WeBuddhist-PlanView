@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/atom/dialog'
 import { useAuth } from '@/auth/AuthContext'
 import { GUEST_NAME_MAX_LENGTH, NameRequiredError } from '@/auth/identity'
+import { TooManyGuestSignupsError } from '@/auth/guest-session'
 import { useWordedT } from './request-wording'
 import { track } from '@/lib/track'
 
@@ -235,8 +236,13 @@ export function IdentityDialog({
   const handleGuest = (event: React.FormEvent) => {
     event.preventDefault()
     if (!name.trim()) return
-    continueAsGuest(name)
-    finish('guest')
+    void run(
+      async () => {
+        await continueAsGuest(name)
+        finish('guest')
+      },
+      (e) => (e instanceof TooManyGuestSignupsError ? t('identity.guestTooMany') : t('identity.guestError')),
+    )
   }
 
   const backButton = (to: Step) => (
@@ -337,7 +343,7 @@ export function IdentityDialog({
                     placeholder={t('identity.guestNamePlaceholder')}
                     className={inputClassName}
                   />
-                  <Button type="submit" variant="outline" disabled={!name.trim()}>
+                  <Button type="submit" variant="outline" disabled={busy || !name.trim()}>
                     <UserRound className="h-4 w-4" />
                     {t('identity.continueAsGuest')}
                   </Button>

@@ -229,6 +229,8 @@
     "continueAsGuest": "མགྲོན་པོར་མུ་མཐུད།",
     "guestHint": "ཐོ་ཁོངས་མི་དགོས། ཁྱེད་ཀྱི་མིང་ཙམ་མཉམ་སྤྱོད་བྱེད།",
     "signInError": "ནང་འཛུལ་མ་ཐུབ། ཡང་བསྐྱར་ཚོད་ལྟ་གནང་།",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "{{name}} ནང་འཛུལ་བྱས་ཡོད།",
     "guestAs": "མགྲོན་པོ། {{name}}",
     "signOut": "ཕྱིར་ཐོན།",

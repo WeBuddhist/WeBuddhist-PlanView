@@ -229,6 +229,8 @@
     "continueAsGuest": "ဧည့်သည်အဖြစ် ဆက်လက်ရန်",
     "guestHint": "အကောင့် မလိုပါ။ သင့်အမည်ကိုသာ မျှဝေပါမည်။",
     "signInError": "အကောင့်ဝင်၍ မရပါ။ ထပ်မံ ကြိုးစားပါ။",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "{{name}} အဖြစ် အကောင့်ဝင်ထားသည်",
     "guestAs": "ဧည့်သည်: {{name}}",
     "signOut": "အကောင့်ထွက်ရန်",

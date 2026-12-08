@@ -229,6 +229,8 @@
     "continueAsGuest": "অতিথি হিসেবে চালিয়ে যান",
     "guestHint": "কোনো অ্যাকাউন্ট লাগবে না। শুধু আপনার নাম শেয়ার করা হবে।",
     "signInError": "সাইন ইন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+    "guestError": "Couldn't continue as a guest. Please try again.",
+    "guestTooMany": "Too many guests have joined from this network. Please try again later, or sign in.",
     "signedInAs": "{{name}} হিসেবে সাইন ইন করা আছে",
     "guestAs": "অতিথি: {{name}}",
     "signOut": "সাইন আউট",

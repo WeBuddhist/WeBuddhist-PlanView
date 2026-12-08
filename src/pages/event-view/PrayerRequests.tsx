@@ -23,7 +23,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useDateLocale } from '@/i18n/use-date-locale'
 import { useAuth } from '@/auth/AuthContext'
-import { loadGuestIdentity } from '@/auth/identity'
+import { loadGuestIdentity } from '@/auth/guest-session'
 import { auth } from '@/firebase'
 import type {
   CreatePrayerRequestBody,
