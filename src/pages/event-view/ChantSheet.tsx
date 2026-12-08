@@ -134,6 +134,7 @@ function ChantSheet({
         wb_event_id: eventId,
         signed_in: !!auth.currentUser,
         surface: 'chant_sheet',
+        count: 1,
       })
       onPrayersRecorded()
     },
