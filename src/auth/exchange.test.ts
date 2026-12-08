@@ -1,11 +1,12 @@
 import axios, { AxiosError } from 'axios'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { backendAccessToken } from './backend-token'
 import { exchangeWithBackend } from './exchange'
 import { loadGuestSession } from './guest-session'
 import { NameRequiredError } from './identity'
 
-const firebaseUser = { getIdToken: async () => 'firebase-id-token' }
+const firebaseUser = { uid: 'firebase-uid', getIdToken: async () => 'firebase-id-token' }
 
 const storeGuest = () =>
   localStorage.setItem(
@@ -18,7 +19,8 @@ function backend(status: number) {
   const client = axios.create({
     adapter: async (config: InternalAxiosRequestConfig) => {
       bodies.push(JSON.parse(config.data))
-      const response = { status, data: {}, statusText: '', headers: {}, config }
+      const data = { auth: { access_token: 'backend-access', refresh_token: 'backend-refresh', token_type: 'Bearer' } }
+      const response = { status, data, statusText: '', headers: {}, config }
       if (status >= 400) throw new AxiosError('failed', String(status), config, null, response)
       return response
     },
@@ -54,5 +56,18 @@ describe('signing in after being a guest', () => {
 
     await expect(exchangeWithBackend(client, firebaseUser)).rejects.toBeInstanceOf(NameRequiredError)
     expect(loadGuestSession()?.accessToken).toBe('guest-access')
+  })
+})
+
+describe('keeping the backend token after signing in', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('keeps the access token the exchange returns, so a reload need not exchange again', async () => {
+    const { client, bodies } = backend(200)
+
+    await exchangeWithBackend(client, firebaseUser)
+
+    expect(await backendAccessToken(client, firebaseUser)).toBe('backend-access')
+    expect(bodies).toHaveLength(1)
   })
 })

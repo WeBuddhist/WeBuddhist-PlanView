@@ -11,6 +11,7 @@ import {
 import type { ConfirmationResult, User } from 'firebase/auth'
 import api from '@/lib/api'
 import { auth } from '@/firebase'
+import { clearBackendSession } from './backend-session'
 import { exchangeWithBackend } from './exchange'
 import {
   clearGuestSession,
@@ -182,6 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (auth.currentUser) await firebaseSignOut(auth)
+    clearBackendSession()
     setUser(null)
     setPendingUser(null)
     // Signing out also leaves guest mode. The key stays, so the same browser
