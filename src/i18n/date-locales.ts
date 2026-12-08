@@ -79,6 +79,28 @@ function localDigits(words: DateWords, n: number): string {
 }
 
 /**
+ * Day before month, with no English ordinal ("3rd"): `PPP` and the like read
+ * as "3 <month> 2026" in the language's own month name.
+ */
+function wordsDatePattern({ width }: { width?: string } = {}): string {
+  if (width === 'full') return 'EEEE, d MMMM y'
+  if (width === 'long') return 'd MMMM y'
+  if (width === 'medium') return 'd MMM y'
+  return 'dd/MM/y'
+}
+
+/**
+ * Tibetan dates as Tibetans write them, year first and all in Tibetan
+ * digits: `PPP` is "ཕྱི་ལོ་༢༠༢༦ ཟླ་༡༢ ཚེས་༦". The `o` tokens put the year and
+ * day through `localize.ordinalNumber`, which writes them in Tibetan digits;
+ * the short month name ("ཟླ་༡༢") already is.
+ */
+function tibetanDatePattern({ width }: { width?: string } = {}): string {
+  const date = "'ཕྱི་ལོ་'yo MMM 'ཚེས་'do"
+  return width === 'full' ? `EEEE, ${date}` : date
+}
+
+/**
  * A date-fns locale for `language` from its CLDR words: English as the frame
  * (patterns, parsing, week start), with the words swapped for the
  * language's own.
@@ -110,19 +132,13 @@ function wordsLocale(language: string, words: DateWords): Locale {
     },
     formatLong: {
       ...enUS.formatLong,
-      // Day before month, with no English ordinal ("3rd"): `PPP` and the
-      // like read as "3 <month> 2026" in the language's own month name.
-      date: ({ width } = {}) =>
-        width === 'full'
-          ? 'EEEE, d MMMM y'
-          : width === 'long'
-            ? 'd MMMM y'
-            : width === 'medium'
-              ? 'd MMM y'
-              : 'dd/MM/y',
+      date: language === 'bo' ? tibetanDatePattern : wordsDatePattern,
     },
     localize: {
       ...enUS.localize,
+      // Only the `o` tokens reach this, and only Tibetan's patterns use them:
+      // they are how its year and day get written in Tibetan digits.
+      ordinalNumber: (n) => localDigits(words, Number(n)),
       month: (month, options) => words.months[widthOf(options?.width)][month],
       day: (day, options) => words.days[widthOf(options?.width)][day],
     },

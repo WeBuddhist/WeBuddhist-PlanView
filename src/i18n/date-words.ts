@@ -686,6 +686,7 @@ export const DATE_WORDS: Record<string, DateWords> = {
     }
   },
   "bo": {
+    "digits": "༠༡༢༣༤༥༦༧༨༩",
     "months": {
       "long": [
         "ཟླ་བ་དང་པོ་",
