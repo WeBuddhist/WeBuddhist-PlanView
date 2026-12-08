@@ -147,7 +147,7 @@ export function intentionTintFromCatalog(
   slug: string | null | undefined,
   color: string | null | undefined,
 ): string {
-  return lightenColor(color || intentionTint(slug), 0.45)
+  return lightenColor(visibleCatalogColor(color) || intentionTint(slug), 0.45)
 }
 
 /**
@@ -173,7 +173,20 @@ export function intentionBorderFromCatalog(
   slug: string | null | undefined,
   color: string | null | undefined,
 ): string {
-  return lightenColor(color || intentionBorder(slug), 0.2)
+  return lightenColor(visibleCatalogColor(color) || intentionBorder(slug), 0.2)
+}
+
+/**
+ * `color` as the catalog sends it, or undefined when it is too pale to show
+ * on white. Deceased is white or near it in the catalog: as a wash and an
+ * edge that is a white box with no border, so those take the fixed palette
+ * instead.
+ */
+export function visibleCatalogColor(
+  color: string | null | undefined,
+): string | undefined {
+  if (!color || isTooPale(color)) return undefined
+  return color
 }
 
 /**
@@ -253,13 +266,21 @@ const MUTED_INK = '#4a443f'
 export function intentionTextColor(color: string | null | undefined): string {
   const match = /^#?([0-9a-f]{6})$/i.exec((color ?? '').trim())
   if (!match) return INK
+  return isTooPale(match[1]) ? INK : `#${match[1]}`
+}
+
+/**
+ * Whether a hex colour is white or near it: Rec. 709 luma over 0.75. Not a
+ * 6-digit hex colour counts as not pale.
+ */
+function isTooPale(color: string): boolean {
+  const match = /^#?([0-9a-f]{6})$/i.exec(color.trim())
+  if (!match) return false
   const value = parseInt(match[1], 16)
   const r = (value >> 16) & 0xff
   const g = (value >> 8) & 0xff
   const b = value & 0xff
-  // Rec. 709 luma. Only white and near-white clear this bar.
-  const luma = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-  return luma > 0.75 ? INK : `#${match[1]}`
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.75
 }
 
 

@@ -53,6 +53,7 @@ import {
   intentionTextColor,
   intentionTintGradientFromCatalog,
   useIntentionText,
+  visibleCatalogColor,
 } from './intentions'
 
 type Origin = { x: number; y: number }
@@ -733,9 +734,13 @@ function Composer({
   /** The intention the request will carry: the writer's pick, else Metta. */
   const chosen = intention ?? defaultIntentionSlug(intentionOptions)
 
-  /** The colour the request will carry; the box takes its tint and edge from it. */
+  /**
+   * The colour the request will carry; the box takes its tint and edge from
+   * it. A catalog colour too pale to show on white (Deceased) takes the fixed
+   * palette instead, so the box keeps a visible edge.
+   */
   const chosenColor =
-    intentionOptions.find((option) => option.slug === chosen)?.color ||
+    visibleCatalogColor(intentionOptions.find((option) => option.slug === chosen)?.color) ||
     intentionBorderFromCatalog(chosen, undefined)
 
   const trimmed = body.trim()
