@@ -26,7 +26,7 @@ const SeriesCard = ({ series, language }: SeriesCardProps) => {
   if (!series_language) return null;
   return (
     <Card
-      className={`cursor-pointer p-0 rounded-sm overflow-hidden`}
+      className="h-full cursor-pointer overflow-hidden p-0"
       onClick={handleClick}
     >
       {series.image && (

@@ -18,6 +18,15 @@
   }
 }
 
+/* A sideways-scrolling row that is swiped or paged with its own arrows, so
+   the bar would only take room (HorizontalRow). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Global Tibetan font application */
 html.tibetan-font {
   font-family: "Jomolhari", "Noto Sans Tibetan", "Microsoft Himalaya", "DDC Uchen", "Qomolangma-Uchen Sarchen", ui-serif, serif;

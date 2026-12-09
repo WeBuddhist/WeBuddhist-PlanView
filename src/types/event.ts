@@ -87,3 +87,35 @@ export interface EventDetail {
   group_recitation_collection_id?: string | null
   group_recitation_collection?: LinkedResource | null
 }
+
+/** Mirrors `EventSummaryDTO` from GET /api/v1/events: an event as list
+ * screens show it, with its space's name and avatar. */
+export type EventSummary = Pick<
+  EventDetail,
+  | 'id'
+  | 'series_id'
+  | 'series'
+  | 'group_id'
+  | 'group_name'
+  | 'group_avatar_url'
+  | 'location'
+  | 'start_date'
+  | 'end_date'
+  | 'timezone'
+  | 'start_time'
+  | 'end_time'
+  | 'is_one_day'
+  | 'is_recurring'
+  | 'occurrence_date'
+  | 'event_format'
+  | 'metadata'
+  | 'image'
+  | 'participant_count'
+>
+
+export interface EventSummariesResponse {
+  events: EventSummary[]
+  total: number
+  skip: number
+  limit: number
+}
