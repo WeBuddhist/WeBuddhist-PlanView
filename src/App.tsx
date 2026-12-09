@@ -31,6 +31,7 @@ const PlanViewer = lazy(() =>
   import("./pages/plan-view/PlanViewer").then((m) => ({ default: m.PlanViewer })),
 );
 const EventView = lazy(() => import("./pages/event-view/EventView"));
+const EventsListing = lazy(() => import("./pages/events-listing/EventsListing"));
 
 function App() {
   return (
@@ -46,6 +47,7 @@ function App() {
             <Route path="/" element={<Homepage />} />
             <Route path="/:planId" element={<PlanIdRedirect />} />
             <Route path="/plan/:planId" element={<PlanViewer />} />
+            <Route path="/events" element={<EventsListing />} />
             <Route path="/event/:eventId" element={<EventView />} />
             <Route path="/series" element={<SeriesListing />} />
             <Route path="/series/plans" element={<PlanListing />} />

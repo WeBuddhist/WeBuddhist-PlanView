@@ -2,9 +2,9 @@ import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'rea
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { format, parseISO } from 'date-fns'
 import { Calendar, CalendarDays, Check, Clock, ExternalLink, Loader2, MapPin, Play, Users } from 'lucide-react'
 import api from '@/lib/api'
+import { formatEventSchedule, pickEventMetadata, sameLang } from '@/lib/event-utils'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/atom/badge'
 import { contentLanguageFontClass } from '@/components/ui/molecules/ContentLanguageSelect'
@@ -17,7 +17,7 @@ import { APP_LANGUAGES, APP_LANGUAGE_CODES } from '@/i18n'
 import { useDateLocale } from '@/i18n/use-date-locale'
 import { useLocale } from '@/i18n/use-locale'
 import { getImageUrl } from '@/types/image'
-import type { EventDetail, EventMetadataItem, EventYoutube } from '@/types/event'
+import type { EventDetail, EventYoutube } from '@/types/event'
 import type { PrayerLanguage } from '@/types/prayer-request'
 import PrayerRequests from './PrayerRequests'
 import SpacePosts from './SpacePosts'
@@ -56,10 +56,6 @@ const fetchEventById = async (eventId: string): Promise<EventDetail> => {
   return data
 }
 
-// The backend returns language codes uppercase (e.g. "EN").
-const sameLang = (a: string | undefined, b: string) =>
-  (a ?? '').toLowerCase() === b.toLowerCase()
-
 /** A phone with a download arrow on its screen (lucide has none). */
 function PhoneDownloadIcon({ className }: { className?: string }) {
   return (
@@ -77,21 +73,6 @@ function PhoneDownloadIcon({ className }: { className?: string }) {
       <path d="M12 7v6m0 0-2.5-2.5M12 13l2.5-2.5" />
       <path d="M10.5 18.5h3" />
     </svg>
-  )
-}
-
-/** The event's name and description in `language`, else English, else
- * whatever the event has — a title has to render. */
-function pickMetadata(
-  metadata: EventDetail['metadata'],
-  language: string,
-): EventMetadataItem | undefined {
-  if (!metadata) return undefined
-  if (!Array.isArray(metadata)) return metadata
-  return (
-    metadata.find((m) => sameLang(m.language, language)) ??
-    metadata.find((m) => sameLang(m.language, 'en')) ??
-    metadata[0]
   )
 }
 
@@ -703,7 +684,7 @@ const EventView = () => {
   const contentLanguage = language
   const prayerLanguage = toPrayerLanguage(contentLanguage)
 
-  const meta = data ? pickMetadata(data.metadata, contentLanguage) : undefined
+  const meta = data ? pickEventMetadata(data.metadata, contentLanguage) : undefined
   // The font and the `lang` attribute follow the text that is actually shown:
   // a Tibetan stream whose metadata exists only in English must not be set in
   // the Tibetan face.
@@ -717,16 +698,9 @@ const EventView = () => {
   // through one controller.
   const shareController = useEventShare(data?.id, meta?.name)
 
-  const formatDate = (iso: string) => format(parseISO(iso), 'PPP', { locale: dateLocale })
-  const dateRange = data
-    ? data.is_one_day
-      ? formatDate(data.occurrence_date ?? data.start_date)
-      : `${formatDate(data.start_date)} – ${formatDate(data.end_date)}`
-    : ''
-  const timeRange =
-    data?.start_time &&
-    [data.start_time, data.end_time].filter(Boolean).join(' – ') +
-      (data.timezone ? ` (${data.timezone})` : '')
+  const schedule = data ? formatEventSchedule(data, dateLocale) : undefined
+  const dateRange = schedule?.date ?? ''
+  const timeRange = schedule?.time
 
   /** The event's details: one body, shown on the page or in the phone's drawer. */
   const detailsBody = data ? (
