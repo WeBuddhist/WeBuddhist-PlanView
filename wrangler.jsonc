@@ -8,7 +8,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Must match the Worker's name in the Cloudflare dashboard.
-  "name": "plan-viewer",
+  "name": "webuddhist-planview",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
