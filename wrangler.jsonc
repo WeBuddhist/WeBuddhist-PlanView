@@ -1,0 +1,19 @@
+// Cloudflare Workers deploy: serves the built site from dist/ as static assets.
+//
+// Committed on purpose. Without a Wrangler config, `wrangler deploy` runs its
+// auto-configuration, which installs the newest @cloudflare/vite-plugin and
+// writes a wrangler.jsonc that plugin 2.x refuses to read, so every build
+// fails ("Found `wrangler.jsonc` but no `cloudflare.config.ts`"). The site
+// needs no Worker code, so no plugin is wanted at all.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "plan-viewer",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Every route (/event/:id, /series, ...) is the one index.html; the app
+    // routes in the browser.
+    "not_found_handling": "single-page-application"
+  }
+}
