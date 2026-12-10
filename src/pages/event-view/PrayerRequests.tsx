@@ -670,14 +670,20 @@ function Composer({
   const { hasIdentity, guest, displayName } = useAuth()
   const [body, setBody] = useState('')
 
+  /** Dictation filled in some of this request: sent as `used_voice` on the post. */
+  const usedVoice = useRef(false)
+
   const voice = useVoiceComposer({
+    eventId,
     // Dictation adds to what is already typed rather than replacing it, so a
     // half-written request survives a change of mind about how to finish it.
-    onText: (text) =>
+    onText: (text) => {
+      usedVoice.current = true
       setBody((current) => {
         const joined = current.trim() ? `${current.trim()} ${text}` : text
         return joined.slice(0, BODY_MAX_LENGTH)
-      }),
+      })
+    },
   })
 
   // Deliberately not focused on arrival: the box opens into its larger form
@@ -713,7 +719,9 @@ function Composer({
         has_intention: !!payload.intention,
         intention: payload.intention,
         signed_in: !!auth.currentUser,
+        used_voice: usedVoice.current,
       })
+      usedVoice.current = false
       setBody('')
       // Back to Metta, not to the last thing posted: every request starts
       // on the default.
@@ -1379,7 +1387,12 @@ export function PrayerRequests({
               key={key}
               type="button"
               aria-pressed={activeFilter === key}
-              onClick={() => setFilter(key)}
+              onClick={() => {
+                if (key !== activeFilter) {
+                  track('prayer_requests_filter', { wb_event_id: eventId, filter: key })
+                }
+                setFilter(key)
+              }}
               className={cn(
                 'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                 activeFilter === key

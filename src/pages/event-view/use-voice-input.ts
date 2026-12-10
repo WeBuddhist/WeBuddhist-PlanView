@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { backendAccessToken } from '@/auth/backend-token'
 import { auth } from '@/firebase'
 import api from '@/lib/api'
+import { track } from '@/lib/track'
 
 /**
  * Hold to record, release to transcribe — the recorder behind the request
@@ -29,6 +30,30 @@ export type VoiceError =
   | 'tooMany'
   | 'unavailable'
   | 'failed'
+
+/**
+ * How a hold ended, sent as `result` on the `voice_input` event: `text` when
+ * words came back, `cancelled` when the clip was dropped unsent, otherwise
+ * the reason no text came.
+ */
+export type VoiceResult =
+  | 'text'
+  | 'cancelled'
+  | 'mic_denied'
+  | 'too_short'
+  | 'nothing_heard'
+  | 'too_many'
+  | 'unavailable'
+  | 'failed'
+
+const RESULT_OF: Record<VoiceError, VoiceResult> = {
+  micDenied: 'mic_denied',
+  tooShort: 'too_short',
+  nothingHeard: 'nothing_heard',
+  tooMany: 'too_many',
+  unavailable: 'unavailable',
+  failed: 'failed',
+}
 
 /** Below this a "hold" was really a tap: too short to hold any speech. */
 const MIN_CLIP_MS = 400
@@ -80,9 +105,12 @@ async function viewerToken(): Promise<string | null> {
 export function useVoiceInput({
   onText,
   onError,
+  eventId,
 }: {
   onText: (text: string) => void
   onError: (error: VoiceError) => void
+  /** Sent with the `voice_input` event, so use can be counted per event. */
+  eventId?: string
 }) {
   const [status, setStatus] = useState<VoiceStatus>('idle')
   const recorderRef = useRef<MediaRecorder | null>(null)
@@ -97,6 +125,27 @@ export function useVoiceInput({
   const discardRef = useRef(false)
   /** Unmounted: no more state updates or callbacks. */
   const goneRef = useRef(false)
+  /** When the recorder started, and how long the clip ran once it stopped. */
+  const startedAtRef = useRef(0)
+  const clipSecondsRef = useRef(0)
+
+  /**
+   * One `voice_input` event per hold that ended, whatever came of it, so the
+   * share of holds that turn into text can be read off one event. Not sent
+   * when the composer closed mid-hold.
+   */
+  const report = (result: VoiceResult, characters?: number) =>
+    track('voice_input', {
+      wb_event_id: eventId,
+      result,
+      seconds: clipSecondsRef.current,
+      characters,
+    })
+  /** A failure: shown to the viewer and counted. */
+  const fail = (error: VoiceError) => {
+    report(RESULT_OF[error])
+    onError(error)
+  }
 
   const supported =
     !!TRANSCRIBE_URL &&
@@ -119,7 +168,7 @@ export function useVoiceInput({
       const response = await postClip(TRANSCRIBE_URL, blob, await viewerToken())
       if (goneRef.current) return
       if (!response.ok) {
-        onError(
+        fail(
           response.status === 429
             ? 'tooMany'
             : response.status === 503
@@ -132,12 +181,13 @@ export function useVoiceInput({
       if (goneRef.current) return
       const text = (data.text ?? '').trim()
       if (!text) {
-        onError('nothingHeard')
+        fail('nothingHeard')
         return
       }
+      report('text', text.length)
       onText(text)
     } catch {
-      if (!goneRef.current) onError('failed')
+      if (!goneRef.current) fail('failed')
     } finally {
       if (!goneRef.current) setStatus('idle')
     }
@@ -147,11 +197,12 @@ export function useVoiceInput({
     if (!supported || recorderRef.current || status !== 'idle') return
     cancelledRef.current = false
     discardRef.current = false
+    clipSecondsRef.current = 0
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      if (!goneRef.current) onError('micDenied')
+      if (!goneRef.current) fail('micDenied')
       return
     }
     // Let go while the permission prompt was up, or before the microphone
@@ -159,7 +210,9 @@ export function useVoiceInput({
     // open with nobody holding the button, and say why nothing happened.
     if (cancelledRef.current || goneRef.current) {
       stream.getTracks().forEach((track) => track.stop())
-      if (!goneRef.current && !discardRef.current) onError('tooShort')
+      if (goneRef.current) return
+      if (discardRef.current) report('cancelled')
+      else fail('tooShort')
       return
     }
 
@@ -174,15 +227,22 @@ export function useVoiceInput({
     recorder.ondataavailable = (event) => {
       if (event.data.size > 0) chunksRef.current.push(event.data)
     }
-    recorder.onstop = () => {
+    // The clip's length from the recorder's own start and stop events.
+    recorder.onstart = (event) => {
+      startedAtRef.current = event.timeStamp
+    }
+    recorder.onstop = (event) => {
       const chunks = chunksRef.current
       chunksRef.current = []
       const tooShort = !longEnoughRef.current
+      clipSecondsRef.current = Math.round((event.timeStamp - startedAtRef.current) / 1000)
       release(recorder)
       if (goneRef.current) return
       if (discardRef.current || tooShort || chunks.length === 0) {
         setStatus('idle')
-        if (tooShort && !discardRef.current) onError('tooShort')
+        if (discardRef.current) report('cancelled')
+        else if (tooShort) fail('tooShort')
+        else report('failed')
         return
       }
       void send(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))

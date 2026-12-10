@@ -26,7 +26,14 @@ export const LOCK_DISTANCE = 64
 /** How long the "let go too fast" hint stays beside the microphone. */
 const HINT_MS = 4000
 
-export function useVoiceComposer({ onText }: { onText: (text: string) => void }) {
+export function useVoiceComposer({
+  onText,
+  eventId,
+}: {
+  onText: (text: string) => void
+  /** Passed on to the `voice_input` event. */
+  eventId?: string
+}) {
   const [error, setError] = useState<VoiceError>()
   /** How far left the current hold has slid, as a negative px offset. */
   const [dragX, setDragX] = useState(0)
@@ -47,6 +54,7 @@ export function useVoiceComposer({ onText }: { onText: (text: string) => void })
       onText(text)
     },
     onError: setError,
+    eventId,
   })
 
   useEffect(() => () => endHoldRef.current?.(), [])
