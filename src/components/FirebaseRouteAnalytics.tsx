@@ -1,15 +1,14 @@
 import { useEffect } from "react"
 import { useLocation } from "react-router-dom"
-import { logEvent } from "firebase/analytics"
-import { analytics } from "@/firebase"
+import { track } from "@/lib/track"
 
 export function FirebaseRouteAnalytics() {
   const location = useLocation()
 
+  // Through `track`, like every other event: a page view that cannot be sent
+  // (Analytics blocked or not configured) must not break the page.
   useEffect(() => {
-    if (!analytics) return
-
-    logEvent(analytics, "page_view", {
+    track("page_view", {
       page_path: location.pathname + location.search,
       page_location: window.location.href,
       page_title: document.title,
