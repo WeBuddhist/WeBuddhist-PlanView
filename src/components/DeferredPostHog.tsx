@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { setPostHog } from '@/lib/posthog'
 
 type IdleWindow = Window & {
   requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
@@ -11,12 +12,13 @@ type IdleWindow = Window & {
  * `PostHogProvider` from `@posthog/react` was imported at the top of the
  * entry module, so its 187 kB — the largest single dependency here, and 62 kB
  * of the gzipped first load — had to arrive and run before anything could be
- * rendered. Nothing in this app calls PostHog: no `usePostHog`, no manual
- * capture, so the provider existed only to start autocapture, which does not
- * need to be the first thing that happens.
+ * rendered. No component needs PostHog while it renders (no `usePostHog`),
+ * so the provider existed only to start it, which does not need to be the
+ * first thing that happens.
  *
  * This loads the library itself in idle time and initialises it with the same
  * options. Autocapture and the initial page view still happen, a beat later.
+ * Named events (`track`) wait in `lib/posthog.ts` until then.
  */
 export function DeferredPostHog() {
   useEffect(() => {
@@ -32,6 +34,7 @@ export function DeferredPostHog() {
           api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
           defaults: '2026-01-30',
         })
+        setPostHog(posthog)
       })
     }
 

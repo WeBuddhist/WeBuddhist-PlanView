@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Button } from '@/components/ui/atom/button';
 import { Pause, Play } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { track } from '@/lib/track';
 import { useAudioPlayer } from './AudioPlayerContext';
 
 type AudioPlayButtonBaseProps = {
@@ -77,6 +79,7 @@ function ClipAudioPlayButton({
   const stopTimerRef = useRef<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const { planId, seriesId } = useParams();
 
   const startSec = startMs / 1000;
   const endSec = endMs / 1000;
@@ -131,13 +134,19 @@ function ClipAudioPlayButton({
 
       setIsPlaying(true);
       scheduleAutoStop();
+      // After play() succeeds: a play the browser refused is not counted.
+      track('plan_audio_played', {
+        plan_id: planId,
+        series_id: seriesId,
+        source: 'task',
+      });
     } catch (error) {
       console.error('Could not play audio:', error);
       setIsPlaying(false);
     } finally {
       setIsLoading(false);
     }
-  }, [startSec, endSec, hasEnd, scheduleAutoStop]);
+  }, [startSec, endSec, hasEnd, scheduleAutoStop, planId, seriesId]);
 
   const pauseClip = useCallback(() => {
     const audio = audioRef.current;
@@ -211,12 +220,25 @@ function ClipAudioPlayButton({
 
 function ContextAudioPlayButton(props: Readonly<AudioPlayButtonBaseProps>) {
   const { isPlaying, togglePlayPause } = useAudioPlayer();
+  const { planId, seriesId } = useParams();
+
+  // The daily audio in the player bar at the bottom.
+  const handleClick = () => {
+    if (!isPlaying) {
+      track('plan_audio_played', {
+        plan_id: planId,
+        series_id: seriesId,
+        source: 'daily_audio',
+      });
+    }
+    togglePlayPause();
+  };
 
   return (
     <PlayPauseButtonUI
       {...props}
       isPlaying={isPlaying}
-      onClick={togglePlayPause}
+      onClick={handleClick}
     />
   );
 }

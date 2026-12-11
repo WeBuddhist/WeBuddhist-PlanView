@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/atom/button'
 import { Check, Link } from 'lucide-react'
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
+import { track } from '@/lib/track'
 
 function ShareButton() {
   const shortUrlBase = import.meta.env.VITE_SHORT_URL_BASE
@@ -27,6 +28,10 @@ function ShareButton() {
       if (navigator.share) {
         await navigator.share({ url: link, title: 'Plan' /* optional */ });
       }
+      track('plan_shared', {
+        plan_id: planId,
+        method: 'share' in navigator ? 'share_sheet' : 'copy_link',
+      });
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
     }

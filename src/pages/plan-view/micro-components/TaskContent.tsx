@@ -19,6 +19,7 @@ import {
 import { PaliScriptDropdown } from "./PaliScriptDropdown"
 
 import { AudioPlayButton } from "./AudioPlayButton"
+import { track } from "@/lib/track"
 
 
 
@@ -109,7 +110,13 @@ export function TaskSection({ task, index, audioURL }: TaskSectionProps) {
 
 
 
-                        <PaliScriptDropdown value={script} onChange={setScript} />
+                        <PaliScriptDropdown
+                            value={script}
+                            onChange={(next) => {
+                              setScript(next)
+                              track("pali_script_changed", { script: String(next) })
+                            }}
+                        />
 
                         
                     )}
