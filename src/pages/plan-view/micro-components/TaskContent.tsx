@@ -27,6 +27,7 @@ import { useTransliterations } from "@/lib/use-transliterations"
 import { useTranslation } from "react-i18next"
 
 import { AudioPlayButton } from "./AudioPlayButton"
+import { track } from "@/lib/track"
 
 
 
@@ -149,7 +150,10 @@ export function TaskSection({ task, index, audioURL }: TaskSectionProps) {
 
                             value={script}
 
-                            onChange={setPicked}
+                            onChange={(next) => {
+                                setPicked(next)
+                                track("pali_script_changed", { script: next })
+                            }}
 
                         />
 

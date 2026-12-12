@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { useParams, useSearchParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import type { PlanDay } from "@/types/plan"
@@ -18,6 +19,7 @@ import { AudioPlayerProvider } from "./micro-components/AudioPlayerContext"
 import { getSeriesStepNavDates } from "@/lib/series-utils"
 import { LockedDayState } from "./micro-components/LockedDay"
 import { useLockedDay } from "./micro-components/hooks/useLockedDay"
+import { track } from "@/lib/track"
 
 
 export function PlanViewer() {
@@ -35,8 +37,34 @@ export function PlanViewer() {
   // A locked day is shown in the plan's frame, with its title and navigation.
   const { lock, frame, isFrameLoading } = useLockedDay({ planId, language, error, refetch })
   const page = data ?? frame
+
+  // Once for each day shown, open or locked. The first one is the plan opening.
+  const viewedDays = useRef(new Set<string>())
+  const shownDate = data?.date ?? (lock ? date ?? "today" : undefined)
+  useEffect(() => {
+    if (!planId || !shownDate) return
+    const key = `${planId}:${shownDate}`
+    if (viewedDays.current.has(key)) return
+    viewedDays.current.add(key)
+    track("plan_day_viewed", {
+      plan_id: planId,
+      series_id: page?.series?.id,
+      day_number: data?.day_number,
+      is_locked: !data && !!lock,
+      is_first_view: viewedDays.current.size === 1,
+      plan_language: language,
+    })
+    // Once per day shown: the rest is read at that moment, not watched.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planId, shownDate])
+
   const imageURL=useImageURLWithFallback()
   function navigateToDate(newDate: string) {
+    const current = date ?? page?.date
+    track("plan_day_changed", {
+      plan_id: planId,
+      direction: current && newDate < current ? "previous" : "next",
+    })
     window.scrollTo({
       top:0,
       behavior:'smooth'
@@ -51,6 +79,23 @@ export function PlanViewer() {
     ? [...data.tasks].sort((a, b) => a.display_order - b.display_order)
     : []
   const firstTaskId = sortedTasks[0]?.id
+  // A task opened by the reader; the first one opens by itself and is not one.
+  const openTasks = useRef<string[]>([])
+  useEffect(() => {
+    openTasks.current = firstTaskId ? [firstTaskId] : []
+  }, [data?.date, firstTaskId])
+  function onTasksChange(value: string | string[]) {
+    const open = (Array.isArray(value) ? value : [value]).filter(Boolean)
+    const opened = open.filter((id) => !openTasks.current.includes(id))
+    openTasks.current = open
+    for (const id of opened) {
+      track("plan_task_opened", {
+        plan_id: planId,
+        task_index: sortedTasks.findIndex((task) => task.id === id) + 1,
+        task_count: sortedTasks.length,
+      })
+    }
+  }
   const accordionProps = isMobile
     ? { type: "multiple" as const, defaultValue: firstTaskId ? [firstTaskId] : [] }
     : { type: "single" as const, defaultValue: firstTaskId,collapsible: true }
@@ -104,6 +149,7 @@ export function PlanViewer() {
             key={data.date}
             className="space-y-4"
             {...accordionProps}
+            onValueChange={onTasksChange}
           >
             {sortedTasks.map((task, idx) => (
               <TaskSection

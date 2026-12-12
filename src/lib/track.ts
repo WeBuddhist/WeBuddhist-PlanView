@@ -1,5 +1,6 @@
 import { logEvent } from 'firebase/analytics'
 import { analytics } from '@/firebase'
+import { capture } from '@/lib/posthog'
 
 type Value = string | number | boolean | undefined
 
@@ -15,11 +16,15 @@ type Params = Record<string, Value> & {
 }
 
 /**
- * Sends a Firebase Analytics event. Never throws: tracking must not break the page.
+ * Sends an event to Firebase Analytics and to PostHog. Never throws:
+ * tracking must not break the page.
  *
- * `is_embedded` and `embed_host` are added to every event in `firebase.ts`.
+ * `is_embedded` and `embed_host` are added to every event, in `firebase.ts`
+ * and `posthog.ts`. Page views are left to PostHog's own `$pageview`, which
+ * it already sends on every route change.
  */
 export function track(name: string, params: Params = {}) {
+  if (name !== 'page_view') capture(name, params)
   if (!analytics) return
   try {
     logEvent(analytics, name, params)
