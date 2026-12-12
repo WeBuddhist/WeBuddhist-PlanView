@@ -1,6 +1,12 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import TransliterationSelect from '@/components/ui/molecules/TransliterationSelect'
+import { useTransliterations } from '@/lib/use-transliterations'
 import { useWordedT } from './request-wording'
-import { fetchEditionLines } from '@/services/library/lines'
+import { fetchEditionSegments } from '@/services/library/lines'
+
+/** The choice of a text as it was written. */
+const ORIGINAL = 'original'
 
 /**
  * Chant-along text (sample.md 12), as the words on the page.
@@ -17,14 +23,27 @@ function ChantText({ editionId }: { editionId: string }) {
   const t = useWordedT()
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['editionLines', editionId],
-    queryFn: () => fetchEditionLines(editionId),
+    queryKey: ['editionSegments', editionId],
+    queryFn: () => fetchEditionSegments(editionId),
     staleTime: 60 * 60 * 1000,
     retry: false,
     refetchOnWindowFocus: false,
   })
 
-  const lines = data ?? []
+  const passage = {
+    textId: editionId,
+    segmentIds: data?.map((segment) => segment.id) ?? null,
+  }
+  const { options, automatic, find } = useTransliterations([passage])
+  const [picked, setPicked] = useState<string | null>(null)
+  const choice = picked ?? automatic ?? ORIGINAL
+  const transliteration = find(passage, choice)
+
+  // A segment it does not have is left as it was written.
+  const lines = (data ?? []).flatMap((segment) => {
+    const spelled = transliteration?.segments[segment.id]
+    return spelled?.length ? spelled : segment.lines
+  })
 
   if (isLoading) {
     return (
@@ -40,16 +59,28 @@ function ChantText({ editionId }: { editionId: string }) {
   }
 
   return (
-    <ol className="flex flex-col gap-4 py-6">
-      {lines.map((line, index) => (
-        <li
-          key={index}
-          className="text-center text-lg leading-relaxed text-[#222222]"
-        >
-          {line}
-        </li>
-      ))}
-    </ol>
+    <>
+      {options.length > 0 && (
+        <div className="flex justify-end pt-2">
+          <TransliterationSelect
+            own={{ [ORIGINAL]: t('transliteration.original') }}
+            options={options}
+            value={choice}
+            onChange={setPicked}
+          />
+        </div>
+      )}
+      <ol className="flex flex-col gap-4 py-6">
+        {lines.map((line, index) => (
+          <li
+            key={index}
+            className="text-center text-lg leading-relaxed text-[#222222]"
+          >
+            {line}
+          </li>
+        ))}
+      </ol>
+    </>
   )
 }
 

@@ -97,6 +97,41 @@
     "restart": "เริ่มใหม่"
   },
   "eventView": {
+    "liveText": {
+      "requests": "ขอคำอธิษฐาน",
+      "requests_paritta": "ขอสวดพระปริตร",
+      "waiting": "ข้อความจะปรากฏที่นี่ทันทีที่การสวดเริ่มต้น",
+      "loading": "กำลังโหลดข้อความ…",
+      "loadFailed": "ไม่สามารถโหลดข้อความที่กำลังสวดได้",
+      "empty": "บทสวดนี้ยังไม่มีเนื้อหาให้แสดง",
+      "ended": "การสวดจบแล้ว",
+      "followLive": "ติดตามสด",
+      "retry": "ลองอีกครั้ง",
+      "round": "รอบที่ {{round}}",
+      "unavailable": "ไม่สามารถติดตามการสวดได้ในขณะนี้",
+      "live": "ถ่ายทอดสด",
+      "fullText": "ข้อความเต็ม",
+      "translation": "คำแปล",
+      "read": "อ่านบทสวดมนต์",
+      "read_paritta": "อ่านพระปริตร",
+      "reconnecting": "กำลังเชื่อมต่อใหม่…",
+      "transliteration": "การถอดอักษร",
+      "noTranslation": "ไม่แสดงคำแปล",
+      "audio": "เสียง",
+      "settings": "การตั้งค่า",
+      "theme": "ธีม",
+      "themes": {
+        "dark": "มืด",
+        "light": "สว่าง"
+      },
+      "contents": "สารบัญ",
+      "texts": "บทสวด",
+      "sections": "ตอน",
+      "now": "ตอนนี้",
+      "noContents": "บทสวดนี้ยังไม่มีสารบัญ",
+      "showPicture": "แสดงภาพ",
+      "showText": "กลับไปที่บทสวด"
+    },
     "loading": "กำลังโหลดกิจกรรม…",
     "recurring": "จัดเป็นประจำ",
     "participants_one": "ผู้เข้าร่วม {{count}} คน",
@@ -283,6 +318,11 @@
     "commentsError": "โหลดความคิดเห็นไม่สำเร็จ",
     "noComments": "ยังไม่มีความคิดเห็น",
     "loadMoreComments": "โหลดความคิดเห็นเพิ่ม"
+  },
+  "transliteration": {
+    "label": "คำอ่าน",
+    "original": "ต้นฉบับ",
+    "stale": "อาจไม่ใช่ฉบับล่าสุด"
   },
   "chant": {
     "selectTitle": "เลือกบทอธิษฐาน",

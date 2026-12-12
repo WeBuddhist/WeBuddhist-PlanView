@@ -29,14 +29,18 @@ const joinSegmentLines = (
 
 const PAGE = 500
 
+export type EditionSegment = { id: string; lines: string[] }
+
 /**
- * An edition's text as lines, ready to chant along to.
+ * An edition's text as its segments' lines, ready to chant along to.
  *
  * Two calls, as webuddhist.com makes them: the segmentation gives each
  * segment's character spans, then one content read covers the whole range
  * and the spans slice it up.
  */
-export async function fetchEditionLines(editionId: string): Promise<string[]> {
+export async function fetchEditionSegments(
+  editionId: string,
+): Promise<EditionSegment[]> {
   const spans: LibrarySegmentSpan[] = []
   for (let offset = 0; ; offset += PAGE) {
     const page = await fetchSegmentationSegments(editionId, PAGE, offset)
@@ -54,8 +58,11 @@ export async function fetchEditionLines(editionId: string): Promise<string[]> {
 
   const content = await fetchEditionContent(editionId, spanStart, spanEnd)
 
-  return withLines
-    .flatMap((span) => joinSegmentLines(span, content, spanStart).split("\n"))
-    .map((line) => line.trim())
-    .filter(Boolean)
+  return withLines.map((span) => ({
+    id: span.id,
+    lines: joinSegmentLines(span, content, spanStart)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean),
+  }))
 }
