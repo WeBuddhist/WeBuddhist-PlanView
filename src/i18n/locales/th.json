@@ -116,10 +116,12 @@
       "read_paritta": "อ่านพระปริตร",
       "reconnecting": "กำลังเชื่อมต่อใหม่…",
       "transliteration": "การถอดอักษร",
+      "language": "ภาษา",
       "noTranslation": "ไม่แสดงคำแปล",
       "audio": "เสียง",
       "settings": "การตั้งค่า",
       "theme": "ธีม",
+      "textSize": "ขนาดข้อความ",
       "themes": {
         "dark": "มืด",
         "light": "สว่าง"

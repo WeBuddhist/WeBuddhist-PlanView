@@ -116,10 +116,12 @@
       "read_paritta": "阅读护卫经",
       "reconnecting": "正在重新连接…",
       "transliteration": "音译",
+      "language": "语言",
       "noTranslation": "不显示译文",
       "audio": "音频",
       "settings": "设置",
       "theme": "主题",
+      "textSize": "文字大小",
       "themes": {
         "dark": "深色",
         "light": "浅色"

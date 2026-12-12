@@ -116,10 +116,12 @@
       "read_paritta": "པ་རིཏྟ་ཀློག",
       "reconnecting": "སླར་ཡང་སྦྲེལ་བཞིན་པ།…",
       "transliteration": "སྒྲ་སྒྱུར།",
+      "language": "སྐད་ཡིག",
       "noTranslation": "འགྱུར་མེད།",
       "audio": "སྒྲ།",
       "settings": "སྒྲིག་འགོད།",
       "theme": "ཚོས་གཞི།",
+      "textSize": "ཡིག་གཟུགས་ཆེ་ཆུང་།",
       "themes": {
         "dark": "ནག་པོ།",
         "light": "དཀར་པོ།"

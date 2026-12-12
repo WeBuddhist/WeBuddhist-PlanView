@@ -116,10 +116,12 @@
       "read_paritta": "Паритта унших",
       "reconnecting": "Дахин холбогдож байна…",
       "transliteration": "Галиг",
+      "language": "Хэл",
       "noTranslation": "Орчуулгагүй",
       "audio": "Аудио",
       "settings": "Тохиргоо",
       "theme": "Загвар",
+      "textSize": "Бичвэрийн хэмжээ",
       "themes": {
         "dark": "Харанхуй",
         "light": "Цайвар"

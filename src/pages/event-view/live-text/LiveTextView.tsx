@@ -1,9 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronDown, Info, Play, Settings2, Volume2 } from 'lucide-react'
+import { Check, ChevronDown, Info, Settings2 } from 'lucide-react'
 import { BottomSheet } from '@/components/ui/atom/bottom-sheet'
 import { APP_LANGUAGES } from '@/i18n'
 import { nativeLanguageName } from '@/i18n/language-names'
+import { transliterationLabel } from '@/lib/transliteration-label'
+import { transliterationKey } from '@/lib/transliterations'
+import { useTransliterations } from '@/lib/use-transliterations'
 import { cn } from '@/lib/utils'
 import { AnjaliIcon } from '../AnjaliIcon'
 import { ShareFatIcon } from '../ShareFatIcon'
@@ -13,10 +16,10 @@ import FullText from './FullText'
 import LiveSettings from './LiveSettings'
 import Marquee from './Marquee'
 import { shortTitle } from './short-title'
-import { NO_TRANSLATION } from './liturgy'
+import { NO_TRANSLATION, recitedSegment, spelledVerses } from './liturgy'
 import { spellingFor } from './spelling'
 import type { VerseStyle } from './VerseText'
-import { themeStyle, useReadingPrefs } from './reading-prefs'
+import { TEXT_SIZES, themeStyle, useReadingPrefs } from './reading-prefs'
 import { useContents } from './use-contents'
 import { useLiturgy } from './use-liturgy'
 import { useLiveRoom } from './use-live-room'
@@ -24,6 +27,9 @@ import { useWakeLock } from './use-wake-lock'
 
 const glassButton =
   'flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--lt-glass)] text-[15px] font-semibold ring-1 ring-[var(--lt-rim)] backdrop-blur-xl transition hover:bg-[var(--lt-glass-hover)] active:scale-[.97]'
+
+/** The choice of the text as it was written, over the library's transliterations. */
+const ORIGINAL = 'original'
 
 const roundButton =
   'flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--lt-glass)] ring-1 ring-[var(--lt-rim)] backdrop-blur-xl hover:bg-[var(--lt-glass-hover)]'
@@ -34,8 +40,11 @@ const roundButton =
  * space's logo seen through frosted glass, the verse being recited bright.
  *
  * The reading language is the page's language too: it says how the text is
- * spelled out (see `spellingFor`). The translation is picked on its own. Both
- * are in the settings, with the theme: dark, or light.
+ * spelled out (see `spellingFor`), unless the library has transliterations
+ * of the text. Then those alone are offered, picked on their own, and the
+ * language is a choice of its own. The translation is picked on its own too.
+ * All are in the settings, with the theme (dark, or light), the text size and
+ * the way back to the stream (online or in person).
  *
  * Mounted only while it is watched, since it counts its reader into the room.
  */
@@ -58,7 +67,7 @@ export default function LiveTextView({
   /** The page's language, which the text is read in. */
   language: string
   onLanguageChange: (language: string) => void
-  /** The choice between online and in person. */
+  /** The choice between online and in person, shown in the settings. */
   switcher: ReactNode
   /** Opens the prayer requests, or their composer where they are on the page. */
   onRequest: () => void
@@ -77,8 +86,6 @@ export default function LiveTextView({
   const [prefs, changePrefs] = useReadingPrefs()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [contentsOpen, setContentsOpen] = useState(false)
-  /** The space's picture, large, over everything: a rest from the text. */
-  const [coverOpen, setCoverOpen] = useState(false)
   const [jump, setJump] = useState<{ verse: number } | null>(null)
   // The library names languages without their script ("zh", not "zh-hans").
   const reader = language.split('-')[0]
@@ -100,16 +107,48 @@ export default function LiveTextView({
 
   const contents = useContents(liturgy, verseBySegmentId, verse, reader)
   const textLanguage = liturgy?.language ?? reader
-  const spelling = useMemo(() => spellingFor(textLanguage, language), [textLanguage, language])
+
+  // The library's transliterations of the text, by its recited segments.
+  const passage = useMemo(
+    () => ({
+      textId: liturgy?.text_id ?? null,
+      segmentIds:
+        liturgy?.segments.flatMap((row) => recitedSegment(row, liturgy.language)?.id ?? []) ??
+        null,
+    }),
+    [liturgy],
+  )
+  const library = useTransliterations([passage])
+  const fromLibrary = library.options.length > 0
+  const [transliterationPick, setTransliterationPick] = useState<string | null>(null)
+  const transliterationChoice = transliterationPick ?? library.automatic ?? ORIGINAL
+  const transliteration = fromLibrary ? library.find(passage, transliterationChoice) : null
+  const shownVerses = useMemo(
+    () =>
+      liturgy && transliteration
+        ? spelledVerses(liturgy, verses, transliteration.segments)
+        : verses,
+    [liturgy, verses, transliteration],
+  )
+
+  // With the library's transliterations, the app spells nothing out itself.
+  const spelling = useMemo(
+    () => (fromLibrary ? ({ kind: 'original' } as const) : spellingFor(textLanguage, language)),
+    [fromLibrary, textLanguage, language],
+  )
   // One object while nothing in it changes, so verses are not drawn again.
   const style = useMemo<VerseStyle>(
-    () => ({ language: textLanguage, spelling, translationLanguage }),
-    [textLanguage, spelling, translationLanguage],
+    () => ({
+      language: transliteration ? (transliteration.phonetics_for ?? '') : textLanguage,
+      spelling,
+      translationLanguage,
+    }),
+    [transliteration, textLanguage, spelling, translationLanguage],
   )
 
   const message = (() => {
     if (failed) return t('eventView.liveText.loadFailed')
-    if (verses.length > 0) return null
+    if (shownVerses.length > 0) return null
     if (room.status === 'refused') return t('eventView.liveText.unavailable')
     if (loading) return t('eventView.liveText.loading')
     if (liturgy) return t('eventView.liveText.empty')
@@ -134,6 +173,15 @@ export default function LiveTextView({
     value: code,
     label: nativeLanguageName(code),
   }))
+  const transliterationOptions = fromLibrary
+    ? [
+        { value: ORIGINAL, label: t('transliteration.original') },
+        ...library.options.map((option) => ({
+          value: transliterationKey(option),
+          label: transliterationLabel(option, library.options, t),
+        })),
+      ]
+    : undefined
   const translationOptions = [
     { value: NO_TRANSLATION, label: t('eventView.liveText.noTranslation') },
     ...translationLanguages.map((code) => ({ value: code, label: nativeLanguageName(code) })),
@@ -165,21 +213,10 @@ export default function LiveTextView({
       </div>
 
       <header className="flex shrink-0 flex-col gap-3 px-4 pb-3 pt-3">
-        {switcher && (
-          <div className="flex justify-center lg:justify-start">
-            {switcher}
-          </div>
-        )}
-
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setCoverOpen(true)}
-            aria-label={t('eventView.liveText.showPicture')}
-            className="size-12 shrink-0 overflow-hidden rounded-lg bg-white/90 shadow-md transition active:scale-95"
-          >
+          <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-white/90 shadow-md">
             {spaceLogo && <img src={spaceLogo} alt="" className="size-full object-contain p-1" />}
-          </button>
+          </div>
           {/* The space and the text being read; the contents open from here. */}
           <button
             type="button"
@@ -207,10 +244,6 @@ export default function LiveTextView({
                 </span>
               )}
             </span>
-          </button>
-          {/* Audio of the recitation: not there yet, so it does nothing. */}
-          <button type="button" aria-label={t('eventView.liveText.audio')} className={roundButton}>
-            <Volume2 className="size-5" />
           </button>
           <button
             type="button"
@@ -254,9 +287,10 @@ export default function LiveTextView({
         ) : (
           <FullText
             textKey={liturgy?.text_id ?? ''}
-            verses={verses}
+            verses={shownVerses}
             current={verse}
             style={style}
+            scale={TEXT_SIZES[prefs.textSize]}
             jump={jump}
           />
         )}
@@ -284,31 +318,6 @@ export default function LiveTextView({
           {shared ? t('eventView.linkCopied') : t('eventView.share')}
         </button>
       </div>
-
-      {coverOpen && (
-        // Tapped anywhere, or on Play, it gives the text back.
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-[var(--lt-veil)] px-8 backdrop-blur-xl animate-in fade-in-0 duration-300">
-          <button
-            type="button"
-            autoFocus
-            onClick={() => setCoverOpen(false)}
-            onKeyDown={(event) => event.key === 'Escape' && setCoverOpen(false)}
-            aria-label={t('eventView.liveText.showText')}
-            className="group relative aspect-square w-full max-w-[340px] overflow-hidden rounded-3xl bg-white/90 shadow-2xl"
-          >
-            {spaceLogo && <img src={spaceLogo} alt="" className="size-full object-contain p-8" />}
-            <span className="absolute inset-0 m-auto flex size-20 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition group-hover:scale-105 group-active:scale-95">
-              <Play className="ml-1 size-9 fill-current" aria-hidden="true" />
-            </span>
-          </button>
-          <div className="max-w-full text-center">
-            <p className="truncate text-[22px] font-bold">{spaceName}</p>
-            {liturgy?.title && (
-              <p className="mt-1 line-clamp-2 text-[15px] opacity-75">{shortTitle(liturgy.title)}</p>
-            )}
-          </div>
-        </div>
-      )}
 
       <BottomSheet
         open={contentsOpen}
@@ -344,11 +353,17 @@ export default function LiveTextView({
         container={container}
       >
         <LiveSettings
+          switcher={switcher}
           theme={prefs.theme}
           onThemeChange={(theme) => changePrefs({ theme })}
+          textSize={prefs.textSize}
+          onTextSizeChange={(textSize) => changePrefs({ textSize })}
           language={language}
           languages={languageOptions}
           onLanguageChange={onLanguageChange}
+          transliteration={transliterationChoice}
+          transliterations={transliterationOptions}
+          onTransliterationChange={setTransliterationPick}
           translation={translationLanguage ?? NO_TRANSLATION}
           translations={translationOptions}
           onTranslationChange={(translation) => changePrefs({ translation })}

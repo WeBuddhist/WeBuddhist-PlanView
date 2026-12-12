@@ -116,10 +116,12 @@
       "read_paritta": "Đọc kinh Paritta",
       "reconnecting": "Đang kết nối lại…",
       "transliteration": "Phiên âm",
+      "language": "Ngôn ngữ",
       "noTranslation": "Không dịch",
       "audio": "Âm thanh",
       "settings": "Cài đặt",
       "theme": "Giao diện",
+      "textSize": "Cỡ chữ",
       "themes": {
         "dark": "Tối",
         "light": "Sáng"

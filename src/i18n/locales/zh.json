@@ -116,10 +116,12 @@
       "read_paritta": "閱讀護衛經",
       "reconnecting": "重新連線中…",
       "transliteration": "音譯",
+      "language": "語言",
       "noTranslation": "不顯示譯文",
       "audio": "音訊",
       "settings": "設定",
       "theme": "主題",
+      "textSize": "文字大小",
       "themes": {
         "dark": "深色",
         "light": "淺色"

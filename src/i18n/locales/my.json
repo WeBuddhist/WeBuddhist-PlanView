@@ -116,10 +116,12 @@
       "read_paritta": "ပရိတ်ကို ဖတ်ရန်",
       "reconnecting": "ပြန်လည် ချိတ်ဆက်နေသည်…",
       "transliteration": "အက္ခရာပြောင်း",
+      "language": "ဘာသာစကား",
       "noTranslation": "ဘာသာပြန် မပြပါ",
       "audio": "အသံ",
       "settings": "ဆက်တင်များ",
       "theme": "အပြင်အဆင်",
+      "textSize": "စာသား အရွယ်အစား",
       "themes": {
         "dark": "အမှောင်",
         "light": "အလင်း"
