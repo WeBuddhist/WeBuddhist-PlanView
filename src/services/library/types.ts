@@ -17,6 +17,23 @@ export type LibrarySegmentSpan = {
   reference?: string | null
 }
 
+export type LibraryEdition = {
+  id: string
+  text_id: string
+}
+
+/** An edition spelling the root out in another script, as the library lists it. */
+export type LibraryTransliterationEdition = {
+  id: string
+  type?: string
+  /** ISO 15924, e.g. "Latn". */
+  script: string
+  /** The language whose readers it is for; the library does not check it. */
+  phonetics_for?: string | null
+  source?: string | null
+  transliteration_of?: { edition_id: string; stale?: boolean } | null
+}
+
 export type LocalizedTitle = Record<string, string> | string | null
 
 export type LibraryRecording = {

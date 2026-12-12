@@ -97,6 +97,41 @@
     "restart": "আবার শুরু করুন"
   },
   "eventView": {
+    "liveText": {
+      "requests": "প্রার্থনার অনুরোধ",
+      "requests_paritta": "পরিত্রাণ পাঠের অনুরোধ",
+      "waiting": "পাঠ শুরু হলেই লেখা এখানে দেখা যাবে।",
+      "loading": "লেখা লোড হচ্ছে…",
+      "loadFailed": "যে লেখা পাঠ হচ্ছে তা লোড করা যায়নি।",
+      "empty": "এই লেখায় এখনও দেখানোর মতো কিছু নেই।",
+      "ended": "পাঠ শেষ হয়েছে।",
+      "followLive": "লাইভ অনুসরণ করুন",
+      "retry": "আবার চেষ্টা করুন",
+      "round": "পর্ব {{round}}",
+      "unavailable": "এখন পাঠ অনুসরণ করা যাচ্ছে না।",
+      "live": "লাইভ",
+      "fullText": "সম্পূর্ণ লেখা",
+      "translation": "অনুবাদ",
+      "read": "প্রার্থনা পড়ুন",
+      "read_paritta": "পরিত্রাণ পড়ুন",
+      "reconnecting": "আবার সংযোগ হচ্ছে…",
+      "transliteration": "প্রতিবর্ণীকরণ",
+      "noTranslation": "অনুবাদ নেই",
+      "audio": "অডিও",
+      "settings": "সেটিংস",
+      "theme": "থিম",
+      "themes": {
+        "dark": "গাঢ়",
+        "light": "হালকা"
+      },
+      "contents": "সূচিপত্র",
+      "texts": "পাঠ",
+      "sections": "অংশ",
+      "now": "এখন",
+      "noContents": "এই পাঠের সূচিপত্র এখনও নেই।",
+      "showPicture": "ছবি দেখান",
+      "showText": "পাঠে ফিরুন"
+    },
     "loading": "অনুষ্ঠান লোড হচ্ছে…",
     "recurring": "পুনরাবৃত্ত",
     "participants_one": "{{count}} জন অংশগ্রহণকারী",
@@ -283,6 +318,11 @@
     "commentsError": "মন্তব্য লোড করা যায়নি।",
     "noComments": "এখনো কোনো মন্তব্য নেই।",
     "loadMoreComments": "আরও মন্তব্য লোড করুন"
+  },
+  "transliteration": {
+    "label": "প্রতিবর্ণীকরণ",
+    "original": "মূল",
+    "stale": "পুরোনো হতে পারে"
   },
   "chant": {
     "selectTitle": "একটি প্রার্থনা বেছে নিন",

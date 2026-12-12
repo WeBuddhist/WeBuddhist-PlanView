@@ -97,6 +97,41 @@
     "restart": "फिर से शुरू करें"
   },
   "eventView": {
+    "liveText": {
+      "requests": "प्रार्थना अनुरोध",
+      "requests_paritta": "परित्त अनुरोध",
+      "waiting": "पाठ शुरू होते ही ग्रंथ यहाँ दिखाई देगा।",
+      "loading": "ग्रंथ लोड हो रहा है…",
+      "loadFailed": "हम पढ़ा जा रहा ग्रंथ लोड नहीं कर सके।",
+      "empty": "इस पाठ में अभी दिखाने के लिए कुछ नहीं है।",
+      "ended": "पाठ समाप्त हो गया है।",
+      "followLive": "लाइव के साथ चलें",
+      "retry": "फिर से प्रयास करें",
+      "round": "आवृत्ति {{round}}",
+      "unavailable": "अभी पाठ के साथ चलना उपलब्ध नहीं है।",
+      "live": "लाइव",
+      "fullText": "पूरा ग्रंथ",
+      "translation": "अनुवाद",
+      "read": "प्रार्थनाएँ पढ़ें",
+      "read_paritta": "परित्त पढ़ें",
+      "reconnecting": "फिर से जुड़ रहे हैं…",
+      "transliteration": "लिप्यंतरण",
+      "noTranslation": "अनुवाद नहीं",
+      "audio": "ऑडियो",
+      "settings": "सेटिंग्स",
+      "theme": "थीम",
+      "themes": {
+        "dark": "गहरा",
+        "light": "हल्का"
+      },
+      "contents": "विषय-सूची",
+      "texts": "पाठ",
+      "sections": "खंड",
+      "now": "अभी",
+      "noContents": "इस पाठ की विषय-सूची अभी नहीं है।",
+      "showPicture": "चित्र दिखाएँ",
+      "showText": "पाठ पर लौटें"
+    },
     "loading": "कार्यक्रम लोड हो रहा है…",
     "recurring": "आवर्ती",
     "participants_one": "{{count}} प्रतिभागी",
@@ -283,6 +318,11 @@
     "commentsError": "टिप्पणियाँ लोड नहीं हो सकीं।",
     "noComments": "अभी कोई टिप्पणी नहीं।",
     "loadMoreComments": "और टिप्पणियाँ देखें"
+  },
+  "transliteration": {
+    "label": "लिप्यंतरण",
+    "original": "मूल",
+    "stale": "पुराना हो सकता है"
   },
   "chant": {
     "selectTitle": "प्रार्थना चुनें",

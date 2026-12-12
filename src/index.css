@@ -258,3 +258,16 @@ body > div:has(iframe[src*="recaptcha"][src*="bframe"]) {
     display: none; /* Chrome, Safari */
   }
 }
+
+/* A name too long for its line, sliding along it (live-text Marquee). The
+   track holds the name twice, so half its width brings the second copy to
+   where the first began. It rests at the start before each pass. */
+@keyframes live-marquee {
+  0%,
+  20% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}

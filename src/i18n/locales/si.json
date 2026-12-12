@@ -97,6 +97,41 @@
     "restart": "නැවත අරඹන්න"
   },
   "eventView": {
+    "liveText": {
+      "requests": "ප්‍රාර්ථනා ඉල්ලීම",
+      "requests_paritta": "පිරිත් ඉල්ලීම",
+      "waiting": "සජ්ඣායනය ආරම්භ වූ විගස පෙළ මෙහි දිස්වේ.",
+      "loading": "පෙළ පූරණය වෙමින්…",
+      "loadFailed": "සජ්ඣායනා කරන පෙළ පූරණය කළ නොහැකි විය.",
+      "empty": "මෙම පෙළේ තවම පෙන්වීමට කිසිවක් නැත.",
+      "ended": "සජ්ඣායනය අවසන් විය.",
+      "followLive": "සජීවීව අනුගමනය කරන්න",
+      "retry": "නැවත උත්සාහ කරන්න",
+      "round": "වටය {{round}}",
+      "unavailable": "දැනට සජ්ඣායනය අනුගමනය කළ නොහැක.",
+      "live": "සජීවී",
+      "fullText": "සම්පූර්ණ පෙළ",
+      "translation": "පරිවර්තනය",
+      "read": "ප්‍රාර්ථනා කියවන්න",
+      "read_paritta": "පිරිත් කියවන්න",
+      "reconnecting": "නැවත සම්බන්ධ වෙමින්…",
+      "transliteration": "අක්ෂර පරිවර්තනය",
+      "noTranslation": "පරිවර්තනයක් නැත",
+      "audio": "ශ්‍රව්‍ය",
+      "settings": "සැකසීම්",
+      "theme": "තේමාව",
+      "themes": {
+        "dark": "අඳුරු",
+        "light": "ආලෝක"
+      },
+      "contents": "පටුන",
+      "texts": "පාඨ",
+      "sections": "කොටස්",
+      "now": "දැන්",
+      "noContents": "මෙම පාඨයට තවම පටුනක් නැත.",
+      "showPicture": "පින්තූරය පෙන්වන්න",
+      "showText": "පාඨයට ආපසු"
+    },
     "loading": "වැඩසටහන පූරණය වෙමින්…",
     "recurring": "පුනරාවර්තන",
     "participants_one": "සහභාගිවන්නන් {{count}}",
@@ -283,6 +318,11 @@
     "commentsError": "අදහස් පූරණය කළ නොහැකි විය.",
     "noComments": "තවම අදහස් නැත.",
     "loadMoreComments": "තවත් අදහස් පූරණය කරන්න"
+  },
+  "transliteration": {
+    "label": "අක්ෂර පරිවර්තනය",
+    "original": "මුල් පිටපත",
+    "stale": "යල් පැන ගිය එකක් විය හැක"
   },
   "chant": {
     "selectTitle": "ප්‍රාර්ථනාවක් තෝරන්න",

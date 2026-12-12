@@ -97,6 +97,41 @@
     "restart": "पुन्हा सुरू करा"
   },
   "eventView": {
+    "liveText": {
+      "requests": "प्रार्थना विनंती",
+      "requests_paritta": "परित्त विनंती",
+      "waiting": "पठण सुरू होताच मजकूर येथे दिसेल.",
+      "loading": "मजकूर लोड होत आहे…",
+      "loadFailed": "पठण होत असलेला मजकूर लोड करता आला नाही.",
+      "empty": "या मजकुरात अजून दाखवण्यासारखे काही नाही.",
+      "ended": "पठण संपले आहे.",
+      "followLive": "लाइव्ह अनुसरा",
+      "retry": "पुन्हा प्रयत्न करा",
+      "round": "आवर्तन {{round}}",
+      "unavailable": "सध्या पठण अनुसरता येत नाही.",
+      "live": "लाइव्ह",
+      "fullText": "पूर्ण मजकूर",
+      "translation": "भाषांतर",
+      "read": "प्रार्थना वाचा",
+      "read_paritta": "परित्त वाचा",
+      "reconnecting": "पुन्हा जोडत आहे…",
+      "transliteration": "लिप्यंतरण",
+      "noTranslation": "भाषांतर नाही",
+      "audio": "ऑडिओ",
+      "settings": "सेटिंग्ज",
+      "theme": "थीम",
+      "themes": {
+        "dark": "गडद",
+        "light": "फिकट"
+      },
+      "contents": "अनुक्रमणिका",
+      "texts": "पाठ",
+      "sections": "विभाग",
+      "now": "आता",
+      "noContents": "या पाठाची अनुक्रमणिका अजून नाही.",
+      "showPicture": "चित्र दाखवा",
+      "showText": "पाठाकडे परत"
+    },
     "loading": "कार्यक्रम लोड होत आहे…",
     "recurring": "नियमित",
     "participants_one": "{{count}} सहभागी",
@@ -283,6 +318,11 @@
     "commentsError": "टिप्पण्या लोड करता आल्या नाहीत.",
     "noComments": "अद्याप कोणतीही टिप्पणी नाही.",
     "loadMoreComments": "आणखी टिप्पण्या लोड करा"
+  },
+  "transliteration": {
+    "label": "लिप्यंतर",
+    "original": "मूळ",
+    "stale": "जुने असू शकते"
   },
   "chant": {
     "selectTitle": "प्रार्थना निवडा",
