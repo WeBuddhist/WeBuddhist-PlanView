@@ -2,10 +2,15 @@ import { convertPali, SCRIPTS } from "pali_script_convertor"
 import { useAudioPlayer } from "../AudioPlayerContext"
 import { useTimeStamps } from "@/client_details/hooks"
 import useSeriesData from "../hooks/useSeriesData"
+import { transliteratedRows, type Transliteration } from "@/lib/transliterations"
 
 interface SourceReferenceContentProps {
     content: string
     targetScript?: any
+    /** The library segments `content` is made of. */
+    segmentIds?: string[] | null
+    /** Shown in place of `content`, where it has it. */
+    transliteration?: Transliteration | null
 }
 
 interface TimestampSegment {
@@ -47,11 +52,17 @@ function findActiveIndexByTimestamp(
 export function SourceReferenceContent({
     content,
     targetScript = null,
+    segmentIds = null,
+    transliteration = null,
 }: SourceReferenceContentProps) {
     const segments = content
         .replace(/⤵/g, '<br />')
         .split("\n")
         .filter(Boolean)
+    // Each row's lines where it is transliterated; null leaves it as written.
+    const rows =
+        (transliteration && transliteratedRows(transliteration, segmentIds, segments.length)) ??
+        segments.map(() => null)
 
     const extractTags = (html: string) => {
         const tags = html.match(/<[^>]+>/g)
@@ -77,7 +88,10 @@ export function SourceReferenceContent({
     const data = useTimeStamps(seriesData?.currentDay);    
     return (
         <div className=" rounded-sm bg-[#fbfbfb]">
-            {segments.map((text, index) => {
+            {rows.map((lines, index) => {
+
+             const text = segments[index] ?? ""
+             const isTibetan = lines ? transliteration?.script === "Tibt" : targetScript === "tb"
              
              const currentTimestampIndex = findActiveIndexByTimestamp(data, Number(currentTime))
              const shouldHighlight = currentTimestampIndex === index
@@ -88,7 +102,11 @@ export function SourceReferenceContent({
                     {!text.trim().startsWith("<h") && (
                         <span className="font-medium">{index + 1}. </span>
                     )}
-                    <span className={`${targetScript === "tb" && "tibetan-font"}`} dangerouslySetInnerHTML={{ __html: render(text) }} />
+                    <span className={isTibetan ? "tibetan-font" : undefined}>
+                        {lines?.join("\n") ?? (
+                            <span dangerouslySetInnerHTML={{ __html: render(text) }} />
+                        )}
+                    </span>
                 </div>
             }
             )}

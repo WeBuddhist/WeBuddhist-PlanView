@@ -33,6 +33,14 @@ import EventShareButton from './EventShareButton'
 import { ShareFatIcon } from './ShareFatIcon'
 import { useEventShare, type EventShare } from './use-event-share'
 import ChantSheet from './ChantSheet'
+import AttendanceSwitch from './live-text/AttendanceSwitch'
+import LiveTextView from './live-text/LiveTextView'
+import {
+  ATTENDANCE_QUERY_PARAM,
+  attendanceFor,
+  attendanceOptions,
+  type Attendance,
+} from './live-text/attendance'
 import type {
   PrayerRequest,
   PrayerRequestsResponse,
@@ -404,7 +412,7 @@ function ChantButton({
 const EventView = () => {
   const { t, i18n } = useTranslation()
   const { eventId } = useParams<{ eventId: string }>()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   /**
    * The language this page is read in: what the event's own text is asked
    * for, and what the requests are translated into.
@@ -455,6 +463,10 @@ const EventView = () => {
   /** The request drawer, opened from the bar under the player. */
   const [composerOpen, setComposerOpen] = useState(false)
   const isDesktop = useMediaQuery('(min-width: 1024px)')
+  /** In person on a phone: the requests, in a drawer over the live text. */
+  const [requestsOpen, setRequestsOpen] = useState(false)
+  /** In person on a wide screen, the live text's request button writes here. */
+  const requestsAside = useRef<HTMLElement>(null)
   // State, not a ref: the drawers need the shell element to render into.
   const [shell, setShell] = useState<HTMLElement | null>(null)
 
@@ -617,13 +629,40 @@ const EventView = () => {
     refetchOnWindowFocus: false,
   })
 
+  // Online, the stream; in person, the text being recited. The choice is in
+  // the URL, so a reload keeps it and a QR code in the hall can set it.
+  const attendances = data ? attendanceOptions(data) : []
+  const attendance = data ? attendanceFor(data, params.get(ATTENDANCE_QUERY_PARAM)) : null
+  const inPerson = attendance === 'in-person'
+  const handleAttendanceChange = (next: Attendance) => {
+    track('attendance_change', { wb_event_id: eventId, attendance: next })
+    setRequestsOpen(false)
+    setDetailsOpen(false)
+    setParams(
+      (current) => {
+        const changed = new URLSearchParams(current)
+        changed.set(ATTENDANCE_QUERY_PARAM, next)
+        return changed
+      },
+      { replace: true },
+    )
+  }
+  const attendanceSwitch =
+    attendance && attendances.length > 1 ? (
+      <AttendanceSwitch
+        options={attendances}
+        value={attendance}
+        onChange={handleAttendanceChange}
+      />
+    ) : null
+
   // The first tap or key press anywhere turns the stream's sound on. Not a
   // scroll: the browser does not count one as a press, and unmuting on it
   // makes the browser stop the video instead (see `isUserActivation`). A tap
   // inside the YouTube frame never reaches the page, but it moves focus into
   // the frame, which shows up as the window losing focus to an iframe.
   useEffect(() => {
-    if (joined || !data?.youtube?.length) return
+    if (joined || inPerson || !data?.youtube?.length) return
     const join = () => {
       setJoined(true)
       if (!joinTracked.current) {
@@ -669,7 +708,7 @@ const EventView = () => {
       for (const type of scrolls) window.removeEventListener(type, onScroll, { capture: true })
       window.removeEventListener('blur', onBlur)
     }
-  }, [joined, data])
+  }, [joined, inPerson, data])
 
   /**
    * The event has a chant collection, so requests can be ticked and chanted
@@ -793,6 +832,19 @@ const EventView = () => {
     </>
   ) : null
 
+  const requestsPanel = data ? (
+    <PrayerRequests
+      eventId={data.id}
+      language={prayerLanguage}
+      selectedIds={new Set(chantSelection.keys())}
+      onToggleSelected={toggleChantSelection}
+      selectable={canChant}
+      composerOpen={composerOpen}
+      onComposerOpenChange={setComposerOpen}
+      sheetContainer={shell}
+    />
+  ) : null
+
   return (
     <>
       {/* Measures where the viewer's screen falls inside the frame. Fixed to
@@ -884,145 +936,174 @@ const EventView = () => {
                   so its two parts join the column above on their own: the
                   player pinned at the top, the details as a tab's pane. */}
               <section className="contents lg:flex lg:flex-col lg:gap-6">
-                {/* The live video, which appears here and nowhere else; the
-                    event image is the fallback. On a phone it runs to the
-                    screen's top, left and right edges. */}
-                <div className="shrink-0 max-lg:order-1">
-                  <LiveVideo
-                    eventId={data.id}
-                    videos={data.youtube ?? []}
-                    selectedLanguage={videoLanguage}
-                    pageLanguage={language}
-                    onLanguageChange={handleVideoLanguageChange}
-                    soundOn={joined && !soundRefused && !userMuted}
-                    onSoundRefused={handleSoundRefused}
-                    onUserMuted={() => setUserMuted(true)}
-                    share={shareController}
-                    detailsOpen={detailsOpen}
-                    onDetails={() => setDetailsOpen((open) => !open)}
-                    fallback={
-                      imageSrc ? (
-                        <div className="w-full h-48 md:h-72 overflow-hidden lg:rounded-lg">
-                          <img
-                            src={imageSrc}
-                            alt={meta?.name ?? ''}
-                            className="w-full h-full object-cover"
-                          />
+                {inPerson ? (
+                  // The text being recited takes the stream's place, with
+                  // the requests in the column beside it or, on a phone, a
+                  // tab away.
+                  <div className="flex min-h-0 flex-1 max-lg:order-1 lg:h-[calc(100dvh-5rem)] lg:flex-none">
+                    <LiveTextView
+                      key={data.id}
+                      eventId={data.id}
+                      spaceName={data.group_sub_title || data.group_name || meta?.name || ''}
+                      spaceLogo={data.group_avatar_url ?? null}
+                      language={language}
+                      onLanguageChange={handleVideoLanguageChange}
+                      switcher={attendanceSwitch}
+                      onRequest={
+                        isDesktop
+                          ? () => requestsAside.current?.querySelector('textarea')?.focus()
+                          : () => setRequestsOpen(true)
+                      }
+                      onShare={shareController.share}
+                      shared={shareController.copied}
+                      onOpenDetails={() => setDetailsOpen(true)}
+                      container={shell}
+                    />
+                  </div>
+                ) : (
+                  <>
+                    {/* The live video, which appears here and nowhere else; the
+                        event image is the fallback. On a phone it runs to the
+                        screen's top, left and right edges. */}
+                    <div className="shrink-0 max-lg:order-1">
+                      {attendanceSwitch && (
+                        <div className="flex justify-center bg-white px-3 py-1.5 lg:justify-start lg:px-0 lg:pb-3 lg:pt-0">
+                          {attendanceSwitch}
                         </div>
-                      ) : null
-                    }
-                  />
-                </div>
+                      )}
+                      <LiveVideo
+                        eventId={data.id}
+                        videos={data.youtube ?? []}
+                        selectedLanguage={videoLanguage}
+                        pageLanguage={language}
+                        onLanguageChange={handleVideoLanguageChange}
+                        soundOn={joined && !soundRefused && !userMuted}
+                        onSoundRefused={handleSoundRefused}
+                        onUserMuted={() => setUserMuted(true)}
+                        share={shareController}
+                        detailsOpen={detailsOpen}
+                        onDetails={() => setDetailsOpen((open) => !open)}
+                        fallback={
+                          imageSrc ? (
+                            <div className="w-full h-48 md:h-72 overflow-hidden lg:rounded-lg">
+                              <img
+                                src={imageSrc}
+                                alt={meta?.name ?? ''}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : null
+                        }
+                      />
+                    </div>
 
-                {/* "Event details": on the page from `lg` up. On a phone they
-                    open in a drawer from the bar under the player. */}
-                {isDesktop && (
-                  <div className="flex flex-col gap-6">{detailsBody}</div>
+                    {/* "Event details": on the page from `lg` up. On a phone they
+                        open in a drawer from the bar under the player. */}
+                    {isDesktop && (
+                      <div className="flex flex-col gap-6">{detailsBody}</div>
+                    )}
+                  </>
                 )}
               </section>
 
               {/* On a phone, under the player: the way into the request
-                  drawer, and Share. */}
-              <div
-                aria-hidden={barHidden || undefined}
-                inert={barHidden || undefined}
-                className={cn(
-                  'grid shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out max-lg:order-2 lg:hidden',
-                  barHidden ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
-                )}
-              >
-                <div className="min-h-0 overflow-hidden">
-                  <RequestBar
-                    onOpen={() => setComposerOpen(true)}
-                    onShare={shareController.share}
-                    shared={shareController.copied}
-                  />
+                  drawer, and Share. In person they are in the drawer. */}
+              {!inPerson && (
+                <div
+                  aria-hidden={barHidden || undefined}
+                  inert={barHidden || undefined}
+                  className={cn(
+                    'grid shrink-0 transition-[grid-template-rows,opacity] duration-300 ease-out max-lg:order-2 lg:hidden',
+                    barHidden ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100',
+                  )}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <RequestBar
+                      onOpen={() => setComposerOpen(true)}
+                      onShare={shareController.share}
+                      shared={shareController.copied}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Prayer or paritta requests, whichever the space's tradition
                   asks for. On a phone, the "Paritta requests" tab's pane. */}
-              <aside
-                onScrollCapture={handlePaneScroll}
-                className={cn(
-                  // A column of its own height on a wide screen, capped to
-                  // the screen: the requests take what is left after the
-                  // chant bar, so the bar stays directly under them instead
-                  // of being pushed past the fold by a long list.
-                  // The cap the panel used to carry alone, now over the
-                  // column: it is measured from the shell's height less the
-                  // header, so the panel and the bar together fit the screen
-                  // rather than the panel alone.
-                  // `top-0`, not a few rem down: inside this scroll region's
-                  // own padding, any positive offset here is also a gap
-                  // sticky opens up below the top the moment the page loads
-                  // (confirmed against the live page) — its banner would
-                  // start that many pixels lower than the video beside it,
-                  // the two sharing one grid row though they are.
-                  'lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-5rem)] lg:flex-col lg:gap-3',
-                  // On a phone, the pane under the tabs that scrolls; the
-                  // foot padding lets the last request clear the floating
-                  // share button.
-                  'max-lg:order-3 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:pb-24',
-                )}
-              >
-                {/* Web view only: the app pane above the requests. A phone
-                    has it as its own tab instead. */}
-                {SHOW_GET_APP && (
-                  <div className="shrink-0 max-lg:hidden">
-                    <InAppPane
-                      compact
-                      eventId={data.id}
-                      spaceName={data.group_sub_title || data.group_name}
-                      avatarUrl={data.group_avatar_url}
+              {(isDesktop || !inPerson) && (
+                <aside
+                  ref={requestsAside}
+                  onScrollCapture={handlePaneScroll}
+                  className={cn(
+                    // A column of its own height on a wide screen, capped to
+                    // the screen: the requests take what is left after the
+                    // chant bar, so the bar stays directly under them instead
+                    // of being pushed past the fold by a long list.
+                    // The cap the panel used to carry alone, now over the
+                    // column: it is measured from the shell's height less the
+                    // header, so the panel and the bar together fit the screen
+                    // rather than the panel alone.
+                    // `top-0`, not a few rem down: inside this scroll region's
+                    // own padding, any positive offset here is also a gap
+                    // sticky opens up below the top the moment the page loads
+                    // (confirmed against the live page) — its banner would
+                    // start that many pixels lower than the video beside it,
+                    // the two sharing one grid row though they are.
+                    'lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-5rem)] lg:flex-col lg:gap-3',
+                    // On a phone, the pane under the tabs that scrolls; the
+                    // foot padding lets the last request clear the floating
+                    // share button.
+                    'max-lg:order-3 max-lg:min-h-0 max-lg:flex-1 max-lg:overflow-y-auto max-lg:pb-24',
+                  )}
+                >
+                  {/* Web view only: the app pane above the requests. A phone
+                      has it as its own tab instead. */}
+                  {SHOW_GET_APP && (
+                    <div className="shrink-0 max-lg:hidden">
+                      <InAppPane
+                        compact
+                        eventId={data.id}
+                        spaceName={data.group_sub_title || data.group_name}
+                        avatarUrl={data.group_avatar_url}
+                      />
+                    </div>
+                  )}
+
+                  {/* Pali-tradition (Theravada) spaces only, from `lg` up: the
+                      offering of paritta, above where the requests are made.
+                      Not on a phone, where the pinned player is the top of
+                      the screen and the requests start right under the tabs. */}
+                  {wordingForTradition(data.group_tradition?.code) === 'paritta' && (
+                    <div className="relative shrink-0 max-lg:hidden">
+                    {/* The viewer's avatar, over the banner's top right. */}
+                    <UserMenu />
+                    <img
+                      src={parittaOffering}
+                      alt=""
+                      // A fixed 5:2 banner, the art's own proportions (a crowd
+                      // either side of the family and the monks), so nothing
+                      // is cropped; the background colour is a fallback while
+                      // the image loads. The same frame as the live video
+                      // beside it — same corner radius, same hairline border —
+                      // so the two read as a matched pair.
+                      className="block aspect-[5/2] w-full shrink-0 rounded-xl border border-[#ECECEC] bg-[#fcf0db] object-cover"
                     />
-                  </div>
-                )}
+                    </div>
+                  )}
 
-                {/* Pali-tradition (Theravada) spaces only, from `lg` up: the
-                    offering of paritta, above where the requests are made.
-                    Not on a phone, where the pinned player is the top of
-                    the screen and the requests start right under the tabs. */}
-                {wordingForTradition(data.group_tradition?.code) === 'paritta' && (
-                  <div className="relative shrink-0 max-lg:hidden">
-                  {/* The viewer's avatar, over the banner's top right. */}
-                  <UserMenu />
-                  <img
-                    src={parittaOffering}
-                    alt=""
-                    // A fixed 5:2 banner, the art's own proportions (a crowd
-                    // either side of the family and the monks), so nothing
-                    // is cropped; the background colour is a fallback while
-                    // the image loads. The same frame as the live video
-                    // beside it — same corner radius, same hairline border —
-                    // so the two read as a matched pair.
-                    className="block aspect-[5/2] w-full shrink-0 rounded-xl border border-[#ECECEC] bg-[#fcf0db] object-cover"
-                  />
-                  </div>
-                )}
+                  {requestsPanel}
 
-                <PrayerRequests
-                  eventId={data.id}
-                  language={prayerLanguage}
-                  selectedIds={new Set(chantSelection.keys())}
-                  onToggleSelected={toggleChantSelection}
-                  selectable={canChant}
-                  composerOpen={composerOpen}
-                  onComposerOpenChange={setComposerOpen}
-                  sheetContainer={shell}
-                />
-
-                {/* Directly under the requests, from `lg` up. Below that the
-                    bar in the shell's bottom stack has it. */}
-                {canChant && chantSelection.size > 0 && (
-                  <div className="shrink-0 max-lg:hidden">
-                    <ChantButton
-                      count={chantSelection.size}
-                      onClick={openChant}
-                    />
-                  </div>
-                )}
-              </aside>
+                  {/* Directly under the requests, from `lg` up. Below that the
+                      bar in the shell's bottom stack has it. */}
+                  {canChant && chantSelection.size > 0 && (
+                    <div className="shrink-0 max-lg:hidden">
+                      <ChantButton
+                        count={chantSelection.size}
+                        onClick={openChant}
+                      />
+                    </div>
+                  )}
+                </aside>
+              )}
             </div>
             )}
           </div>
@@ -1086,9 +1167,9 @@ const EventView = () => {
             />
           )}
 
-          {/* The phone's details drawer. Mounted only while open, so the
-              details are never on the page twice. */}
-          {!isDesktop && (
+          {/* The details drawer, where they are not on the page: on a phone,
+              and in person. Mounted only while open. */}
+          {(!isDesktop || inPerson) && (
             <BottomSheet
               open={detailsOpen}
               onOpenChange={setDetailsOpen}
@@ -1096,6 +1177,42 @@ const EventView = () => {
               container={shell}
             >
               <div className="flex flex-col gap-6 px-4 pb-4 pt-2">{detailsBody}</div>
+            </BottomSheet>
+          )}
+
+          {/* In person on a phone: the requests over the live text, which
+              keeps moving with the room behind them. */}
+          {!isDesktop && inPerson && (
+            <BottomSheet
+              open={requestsOpen}
+              onOpenChange={setRequestsOpen}
+              title={t('prayerRequests.title', {
+                context:
+                  wordingForTradition(data?.group_tradition?.code) === 'paritta'
+                    ? 'paritta'
+                    : undefined,
+              })}
+              container={shell}
+              className="h-[85%]"
+            >
+              <RequestBar
+                className="sticky top-0 z-10"
+                onOpen={() => setComposerOpen(true)}
+                onShare={shareController.share}
+                shared={shareController.copied}
+              />
+              <div className="pt-3">{requestsPanel}</div>
+              {canChant && chantSelection.size > 0 && (
+                <div className="sticky bottom-0 border-t border-[#f0e4d2] bg-background px-4 py-3">
+                  <ChantButton
+                    count={chantSelection.size}
+                    onClick={() => {
+                      setRequestsOpen(false)
+                      openChant()
+                    }}
+                  />
+                </div>
+              )}
             </BottomSheet>
           )}
 

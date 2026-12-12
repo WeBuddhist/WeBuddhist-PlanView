@@ -97,6 +97,41 @@
     "restart": "重新播放"
   },
   "eventView": {
+    "liveText": {
+      "requests": "祈願請求",
+      "requests_paritta": "護衛經請求",
+      "waiting": "唸誦一開始，經文就會顯示在這裡。",
+      "loading": "正在載入經文…",
+      "loadFailed": "無法載入正在唸誦的經文。",
+      "empty": "此經文目前尚無內容可顯示。",
+      "ended": "唸誦已結束。",
+      "followLive": "跟隨直播",
+      "retry": "再試一次",
+      "round": "第 {{round}} 輪",
+      "unavailable": "目前無法跟隨唸誦。",
+      "live": "直播",
+      "fullText": "全文",
+      "translation": "翻譯",
+      "read": "閱讀祈請文",
+      "read_paritta": "閱讀護衛經",
+      "reconnecting": "重新連線中…",
+      "transliteration": "音譯",
+      "noTranslation": "不顯示譯文",
+      "audio": "音訊",
+      "settings": "設定",
+      "theme": "主題",
+      "themes": {
+        "dark": "深色",
+        "light": "淺色"
+      },
+      "contents": "目錄",
+      "texts": "經文",
+      "sections": "章節",
+      "now": "目前",
+      "noContents": "此經文暫無目錄。",
+      "showPicture": "查看圖片",
+      "showText": "返回經文"
+    },
     "loading": "正在載入活動…",
     "recurring": "定期活動",
     "participants_one": "{{count}} 位參與者",
@@ -283,6 +318,11 @@
     "commentsError": "無法載入留言。",
     "noComments": "暫無留言。",
     "loadMoreComments": "載入更多留言"
+  },
+  "transliteration": {
+    "label": "音譯",
+    "original": "原文",
+    "stale": "可能不是最新版本"
   },
   "chant": {
     "selectTitle": "選擇祈禱文",

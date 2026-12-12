@@ -4,7 +4,7 @@ import { SCRIPTS } from "pali_script_convertor"
 
 import { SubtaskContent } from "./subtask/SubtaskContent"
 
-import type { Task } from "@/types/plan"
+import type { Subtask, Task } from "@/types/plan"
 
 import {
 
@@ -16,7 +16,15 @@ import {
 
 } from "@/components/ui/atom/accordion"
 
-import { PaliScriptDropdown } from "./PaliScriptDropdown"
+import TransliterationSelect from "@/components/ui/molecules/TransliterationSelect"
+
+import { SCRIPT_LABELS } from "@/lib/constant"
+
+import type { Passage } from "@/lib/use-transliterations"
+
+import { useTransliterations } from "@/lib/use-transliterations"
+
+import { useTranslation } from "react-i18next"
 
 import { AudioPlayButton } from "./AudioPlayButton"
 import { track } from "@/lib/track"
@@ -43,6 +51,22 @@ function isPaliTask(title: string): boolean {
 
 
 
+/** The choice of a text as it was written. */
+
+const ORIGINAL = "original"
+
+
+
+const passageOf = (subtask: Subtask): Passage => ({
+
+    textId: subtask.content_type === "SOURCE_REFERENCE" ? subtask.source_text_id : null,
+
+    segmentIds: subtask.segment_ids,
+
+})
+
+
+
 export function TaskSection({ task, index, audioURL }: TaskSectionProps) {
 
     const sortedSubtasks = [...task.subtasks].sort(
@@ -51,11 +75,19 @@ export function TaskSection({ task, index, audioURL }: TaskSectionProps) {
 
     )
 
-    const showScriptDropdown = isPaliTask(task.title)
+    const { t } = useTranslation()
 
-    const [script, setScript] = useState<(typeof SCRIPTS)[keyof typeof SCRIPTS]>(SCRIPTS.RO)
+    const isPali = isPaliTask(task.title)
 
-    const targetScript = showScriptDropdown ? script : null
+    const { options, automatic, find } = useTransliterations(sortedSubtasks.map(passageOf))
+
+    const showScriptDropdown = isPali || options.length > 0
+
+    const [picked, setPicked] = useState<string | null>(null)
+
+    const script = picked ?? automatic ?? (isPali ? SCRIPTS.RO : ORIGINAL)
+
+    const targetScript = script in SCRIPT_LABELS ? script : null
 
     const startMs = task.start_ms ?? null
 
@@ -110,12 +142,19 @@ export function TaskSection({ task, index, audioURL }: TaskSectionProps) {
 
 
 
-                        <PaliScriptDropdown
+                        <TransliterationSelect
+
+                            own={isPali ? SCRIPT_LABELS : { [ORIGINAL]: t("transliteration.original") }}
+
+                            options={options}
+
                             value={script}
+
                             onChange={(next) => {
-                              setScript(next)
-                              track("pali_script_changed", { script: String(next) })
+                                setPicked(next)
+                                track("pali_script_changed", { script: next })
                             }}
+
                         />
 
                         
@@ -131,6 +170,8 @@ export function TaskSection({ task, index, audioURL }: TaskSectionProps) {
                         subtask={subtask}
 
                         targetScript={targetScript}
+
+                        transliteration={find(passageOf(subtask), script)}
 
                     />
 

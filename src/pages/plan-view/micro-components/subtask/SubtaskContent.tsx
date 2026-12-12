@@ -1,4 +1,5 @@
 import type { Subtask } from '@/types/plan'
+import type { Transliteration } from '@/lib/transliterations'
 import { SourceReferenceContent } from './SourceReference-Content'
 import { TextContent } from './Text-Content'
 import ImageContent from './Image-Content'
@@ -7,9 +8,10 @@ import VideoContent from './Video-Content'
 interface SubtaskContentProps {
     subtask: Subtask
     targetScript?: any
+    transliteration?: Transliteration | null
 }
 
-export function SubtaskContent({ subtask, targetScript = null }: SubtaskContentProps) {
+export function SubtaskContent({ subtask, targetScript = null, transliteration = null }: SubtaskContentProps) {
     switch (subtask.content_type) {
         case "TEXT":
             return <TextContent content={subtask.content} />
@@ -25,6 +27,8 @@ export function SubtaskContent({ subtask, targetScript = null }: SubtaskContentP
                 <SourceReferenceContent
                     content={subtask.content}
                     targetScript={targetScript}
+                    segmentIds={subtask.segment_ids}
+                    transliteration={transliteration}
                 />
             )
 

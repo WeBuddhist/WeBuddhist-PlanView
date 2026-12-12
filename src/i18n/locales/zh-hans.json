@@ -97,6 +97,41 @@
     "restart": "重新播放"
   },
   "eventView": {
+    "liveText": {
+      "requests": "祈愿请求",
+      "requests_paritta": "护卫经请求",
+      "waiting": "唱诵一开始，经文就会显示在这里。",
+      "loading": "正在加载经文…",
+      "loadFailed": "无法加载正在唱诵的经文。",
+      "empty": "此经文目前尚无内容可显示。",
+      "ended": "唱诵已结束。",
+      "followLive": "跟随直播",
+      "retry": "再试一次",
+      "round": "第 {{round}} 轮",
+      "unavailable": "目前无法跟随唱诵。",
+      "live": "直播",
+      "fullText": "全文",
+      "translation": "翻译",
+      "read": "阅读祈请文",
+      "read_paritta": "阅读护卫经",
+      "reconnecting": "正在重新连接…",
+      "transliteration": "音译",
+      "noTranslation": "不显示译文",
+      "audio": "音频",
+      "settings": "设置",
+      "theme": "主题",
+      "themes": {
+        "dark": "深色",
+        "light": "浅色"
+      },
+      "contents": "目录",
+      "texts": "经文",
+      "sections": "章节",
+      "now": "当前",
+      "noContents": "此经文暂无目录。",
+      "showPicture": "查看图片",
+      "showText": "返回经文"
+    },
     "loading": "正在加载活动…",
     "recurring": "定期活动",
     "participants_one": "{{count}} 位参与者",
@@ -283,6 +318,11 @@
     "commentsError": "无法加载评论。",
     "noComments": "暂无评论。",
     "loadMoreComments": "加载更多评论"
+  },
+  "transliteration": {
+    "label": "音译",
+    "original": "原文",
+    "stale": "可能不是最新版本"
   },
   "chant": {
     "selectTitle": "选择祈祷文",

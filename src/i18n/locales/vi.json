@@ -97,6 +97,41 @@
     "restart": "Phát lại từ đầu"
   },
   "eventView": {
+    "liveText": {
+      "requests": "Gửi lời cầu nguyện",
+      "requests_paritta": "Yêu cầu tụng Paritta",
+      "waiting": "Bài tụng sẽ hiện ở đây ngay khi buổi tụng bắt đầu.",
+      "loading": "Đang tải bài tụng…",
+      "loadFailed": "Không thể tải bài đang được tụng.",
+      "empty": "Bài này chưa có nội dung để hiển thị.",
+      "ended": "Buổi tụng đã kết thúc.",
+      "followLive": "Theo dõi trực tiếp",
+      "retry": "Thử lại",
+      "round": "Vòng {{round}}",
+      "unavailable": "Hiện không thể theo dõi buổi tụng.",
+      "live": "Trực tiếp",
+      "fullText": "Toàn văn",
+      "translation": "Bản dịch",
+      "read": "Đọc bài cầu nguyện",
+      "read_paritta": "Đọc kinh Paritta",
+      "reconnecting": "Đang kết nối lại…",
+      "transliteration": "Phiên âm",
+      "noTranslation": "Không dịch",
+      "audio": "Âm thanh",
+      "settings": "Cài đặt",
+      "theme": "Giao diện",
+      "themes": {
+        "dark": "Tối",
+        "light": "Sáng"
+      },
+      "contents": "Mục lục",
+      "texts": "Bài tụng",
+      "sections": "Phần",
+      "now": "Hiện tại",
+      "noContents": "Bài này chưa có mục lục.",
+      "showPicture": "Xem hình",
+      "showText": "Trở lại bài tụng"
+    },
     "loading": "Đang tải sự kiện…",
     "recurring": "Định kỳ",
     "participants_one": "{{count}} người tham gia",
@@ -283,6 +318,11 @@
     "commentsError": "Không thể tải bình luận.",
     "noComments": "Chưa có bình luận nào.",
     "loadMoreComments": "Tải thêm bình luận"
+  },
+  "transliteration": {
+    "label": "Phiên âm",
+    "original": "Nguyên bản",
+    "stale": "có thể đã cũ"
   },
   "chant": {
     "selectTitle": "Chọn bài cầu nguyện",

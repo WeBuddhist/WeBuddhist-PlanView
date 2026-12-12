@@ -3,6 +3,7 @@ import type {
   LibraryPage,
   LibraryRecording,
   LibrarySegmentSpan,
+  SegmentLine,
 } from "./types.ts"
 
 /** Thin, unopinionated wrappers over the library's /v2 endpoints, as
@@ -50,3 +51,23 @@ export const fetchEditionRecordings = async (
 /** Same-origin URL the browser can hand straight to an `<audio>` element. */
 export const recordingAudioUrl = (recordingId: string) =>
   `/library/v2/recordings/${recordingId}/audio`
+
+/** Which edition a segment belongs to; null when the library has no such segment. */
+export const fetchSegmentDetail = (segmentId: string) =>
+  libraryGetOrNull<{ edition_id?: string }>(
+    `/v2/segments/${segmentId}`,
+    undefined,
+    "segment",
+  )
+
+/** Where an edition is printed in small script (yigchung). */
+export const fetchYigchungSpans = async (
+  editionId: string,
+): Promise<SegmentLine[]> => {
+  const marks = await libraryGet<{ span: SegmentLine }[]>(
+    `/v2/editions/${editionId}/yigchungs`,
+    undefined,
+    "yigchungs",
+  )
+  return (marks ?? []).map((mark) => mark.span)
+}

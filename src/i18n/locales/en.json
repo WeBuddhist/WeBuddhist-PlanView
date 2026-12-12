@@ -97,6 +97,41 @@
     "restart": "Restart"
   },
   "eventView": {
+    "liveText": {
+      "requests": "Prayer request",
+      "requests_paritta": "Paritta request",
+      "waiting": "The text will appear here as soon as the recitation begins.",
+      "loading": "Loading the text…",
+      "loadFailed": "We could not load the text being recited.",
+      "empty": "This text has nothing to show yet.",
+      "ended": "The recitation has ended.",
+      "followLive": "Follow live",
+      "retry": "Try again",
+      "round": "Round {{round}}",
+      "unavailable": "Following the recitation is unavailable right now.",
+      "live": "Live",
+      "fullText": "Full text",
+      "translation": "Translation",
+      "read": "Read the prayers",
+      "read_paritta": "Read the paritta",
+      "reconnecting": "Reconnecting…",
+      "transliteration": "Transliteration",
+      "noTranslation": "No translation",
+      "audio": "Audio",
+      "settings": "Settings",
+      "theme": "Theme",
+      "themes": {
+        "dark": "Dark",
+        "light": "Light"
+      },
+      "contents": "Contents",
+      "texts": "Texts",
+      "sections": "Sections",
+      "now": "Now",
+      "noContents": "No contents for this text yet.",
+      "showPicture": "Show the picture",
+      "showText": "Back to the text"
+    },
     "loading": "Loading event…",
     "recurring": "Recurring",
     "participants_one": "{{count}} participant",
@@ -283,6 +318,11 @@
     "commentsError": "Comments could not be loaded.",
     "noComments": "No comments yet.",
     "loadMoreComments": "Load more comments"
+  },
+  "transliteration": {
+    "label": "Transliteration",
+    "original": "Original",
+    "stale": "may be out of date"
   },
   "chant": {
     "selectTitle": "Select a prayer",
