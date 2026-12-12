@@ -35,29 +35,44 @@ export const READING_THEMES = Object.keys(THEMES) as ReadingTheme[]
 
 export const themeStyle = (theme: ReadingTheme) => THEMES[theme] as CSSProperties
 
+/** The verses' size as a multiple of their usual size, smallest to largest,
+ * as the web app's live recitation offers them. */
+export const TEXT_SIZES = [0.8, 0.9, 1, 1.15, 1.32, 1.55]
+export const TEXT_SIZE_LABELS = ['A−−', 'A−', 'A', 'A+', 'A++', 'A+++']
+/** The usual size, until the reader picks another. */
+export const DEFAULT_TEXT_SIZE = 2
+
+const isTextSize = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < TEXT_SIZES.length
+
 export interface ReadingPrefs {
   theme: ReadingTheme
   /** A language code, `NO_TRANSLATION`, or null until the reader picks. */
   translation: string | null
+  /** An index into `TEXT_SIZES`. */
+  textSize: number
 }
 
 const STORAGE_KEY = 'webuddhist-live-text'
 
-function load(): ReadingPrefs {
+/** The reader's prefs as this device last kept them; the defaults for any
+ * that are missing or not valid. */
+export function loadReadingPrefs(): ReadingPrefs {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<ReadingPrefs>
     return {
       theme: stored.theme === 'light' ? 'light' : 'dark',
       translation: typeof stored.translation === 'string' ? stored.translation : null,
+      textSize: isTextSize(stored.textSize) ? stored.textSize : DEFAULT_TEXT_SIZE,
     }
   } catch {
-    return { theme: 'dark', translation: null }
+    return { theme: 'dark', translation: null, textSize: DEFAULT_TEXT_SIZE }
   }
 }
 
 /** How this reader likes the live text shown, kept on this device. */
 export function useReadingPrefs() {
-  const [prefs, setPrefs] = useState(load)
+  const [prefs, setPrefs] = useState(loadReadingPrefs)
   const change = (changes: Partial<ReadingPrefs>) => {
     const next = { ...prefs, ...changes }
     setPrefs(next)

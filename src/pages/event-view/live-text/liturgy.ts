@@ -92,6 +92,24 @@ export interface TranslationLines {
 }
 
 /**
+ * The verses as a library transliteration spells them out: `segments` holds
+ * its lines by the id of the recited segment they render. A verse it does not
+ * spell out is left as it was written, and every translation stays.
+ */
+export function spelledVerses(
+  liturgy: Pick<Liturgy, 'segments' | 'language'>,
+  verses: Verse[],
+  segments: Record<string, string[]>,
+): Verse[] {
+  return verses.map((verse, index) => {
+    const id = recitedSegment(liturgy.segments[index] ?? {}, liturgy.language)?.id
+    const lines = id ? segments[id] : undefined
+    if (!lines?.length) return verse
+    return { ...verse, recited: lines.map((text) => [{ text, small: false }]) }
+  })
+}
+
+/**
  * The verses to show, and which verse every segment id belongs to, in any
  * language: the operator may be driving the room from any edition.
  */

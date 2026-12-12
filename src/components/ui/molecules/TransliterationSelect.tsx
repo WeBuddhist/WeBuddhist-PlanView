@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/atom/select'
-import { nativeLanguageName } from '@/i18n/language-names'
+import { transliterationLabel } from '@/lib/transliteration-label'
 import { transliterationKey, type Transliteration } from '@/lib/transliterations'
 
 interface TransliterationSelectProps {
@@ -18,12 +18,6 @@ interface TransliterationSelectProps {
   onChange: (value: string) => void
 }
 
-/** Named by the readers it is for, as the library names no transliteration. */
-const nameOf = ({ phonetics_for, source, script }: Transliteration): string =>
-  phonetics_for?.trim()
-    ? nativeLanguageName(phonetics_for.trim())
-    : source || script
-
 /** Picks the script a text is read in. */
 const TransliterationSelect = ({
   own,
@@ -32,18 +26,6 @@ const TransliterationSelect = ({
   onChange,
 }: TransliterationSelectProps) => {
   const { t } = useTranslation()
-
-  const labelOf = (option: Transliteration): string => {
-    const name = nameOf(option)
-    const shared = options.filter((other) => nameOf(other) === name).length > 1
-    return [
-      name,
-      shared && option.source !== name ? option.source : null,
-      option.stale ? t('transliteration.stale') : null,
-    ]
-      .filter(Boolean)
-      .join(' · ')
-  }
 
   return (
     <Select value={value} onValueChange={onChange}>
@@ -58,7 +40,7 @@ const TransliterationSelect = ({
         ))}
         {options.map((option) => (
           <SelectItem key={option.id} value={transliterationKey(option)}>
-            {labelOf(option)}
+            {transliterationLabel(option, options, t)}
           </SelectItem>
         ))}
       </SelectContent>

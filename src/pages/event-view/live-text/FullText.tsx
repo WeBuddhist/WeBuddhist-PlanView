@@ -47,6 +47,7 @@ export default function FullText({
   verses,
   current,
   style,
+  scale,
   jump,
 }: {
   /** Changes with the text, which is then shown at its verse at once. */
@@ -54,6 +55,8 @@ export default function FullText({
   verses: Verse[]
   current: number | null
   style: VerseStyle
+  /** The verses' size as a multiple of their usual size. */
+  scale: number
   /** A verse the reader asked to go to; a new object each time they ask. */
   jump: { verse: number } | null
 }) {
@@ -74,13 +77,13 @@ export default function FullText({
     box.scrollTo({ top: row.offsetTop - lead, behavior })
   }, [])
 
-  // `style` too: a change of size or translation moves every verse.
+  // `style` and `scale` too: a change of size or translation moves every verse.
   useEffect(() => {
     if (!following || current === null) return
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     goTo(current, calm || landedOn.current !== textKey ? 'instant' : 'smooth')
     landedOn.current = textKey
-  }, [current, following, goTo, style, textKey])
+  }, [current, following, goTo, style, scale, textKey])
 
   // Going to a section is reading ahead (or back): the room lets go of the
   // reader, and Follow live brings them back.
@@ -109,7 +112,8 @@ export default function FullText({
         onKeyDown={(event) => READING_KEYS.has(event.key) && letGo()}
         className="relative h-full overflow-y-auto overscroll-contain px-6 pt-2 outline-none [mask-image:linear-gradient(transparent,#000_1.5rem,#000_calc(100%-6rem),transparent)] sm:px-10"
       >
-        <ol className="mx-auto max-w-[720px] pb-[60vh]">
+        {/* The verses are sized in em, so this one size scales them all. */}
+        <ol className="mx-auto max-w-[720px] pb-[60vh]" style={{ fontSize: `${scale}em` }}>
           {verses.map((verse, index) => (
             <VerseRow
               key={index}

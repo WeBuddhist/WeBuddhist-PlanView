@@ -116,10 +116,12 @@
       "read_paritta": "परित्त पढ़ें",
       "reconnecting": "फिर से जुड़ रहे हैं…",
       "transliteration": "लिप्यंतरण",
+      "language": "भाषा",
       "noTranslation": "अनुवाद नहीं",
       "audio": "ऑडियो",
       "settings": "सेटिंग्स",
       "theme": "थीम",
+      "textSize": "पाठ का आकार",
       "themes": {
         "dark": "गहरा",
         "light": "हल्का"

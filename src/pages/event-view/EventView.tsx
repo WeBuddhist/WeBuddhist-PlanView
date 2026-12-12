@@ -55,6 +55,7 @@ import {
   useWordedT,
   wordingForTradition,
 } from './request-wording'
+import { defaultLanguageForTradition } from './default-language'
 
 // Fetched without `language`: passing it makes the backend drop videos in
 // other languages, which the live-video language picker needs. Metadata and
@@ -140,18 +141,17 @@ function videoLanguages(videos: EventYoutube[] | undefined): string[] {
 }
 
 /**
- * The stream language shown: the viewer's own pick, else Hindi, else the
- * first stream the event has. A detected interface language does not seed
- * it; only a language the viewer chose does (see `videoLanguage` in
- * `EventView`), and otherwise the page follows the stream, not the other
- * way round (see `handleVideoLanguageChange`).
+ * The stream language shown without a pick: the space's default (Hindi in a
+ * Theravada space, else English; see `defaultLanguageForTradition`), else
+ * the first stream the event has. A viewer's own pick overrides it (see
+ * `videoLanguage` in `EventView`), and otherwise the page follows the
+ * stream, not the other way round (see `handleVideoLanguageChange`).
  */
 function resolveVideoLanguage(
   languages: string[],
-  selected: string | undefined,
+  preferred: string,
 ): string | undefined {
-  if (selected && languages.includes(selected)) return selected
-  return languages.includes('hi') ? 'hi' : languages[0]
+  return languages.includes(preferred) ? preferred : languages[0]
 }
 
 /**
@@ -211,6 +211,7 @@ function LiveVideo({
   eventId,
   videos,
   selectedLanguage,
+  defaultLanguage: spaceLanguage,
   pageLanguage,
   onLanguageChange,
   soundOn,
@@ -231,6 +232,8 @@ function LiveVideo({
   /** Shown in place of the player while no language has a stream. */
   fallback?: ReactNode
   selectedLanguage: string | undefined
+  /** The stream to open on without a pick: the space's default language. */
+  defaultLanguage: string
   /** What the menu shows when the event has no stream to start on. */
   pageLanguage: string
   onLanguageChange: (language: string) => void
@@ -244,7 +247,7 @@ function LiveVideo({
   const { t } = useTranslation()
 
   const languages = videoLanguages(videos)
-  const defaultLanguage = resolveVideoLanguage(languages, undefined)
+  const defaultLanguage = resolveVideoLanguage(languages, spaceLanguage)
   const [selectedVideoId, setSelectedVideoId] = useState<string>()
 
   // Any listed language can be picked, stream or not: the page below follows
@@ -260,7 +263,7 @@ function LiveVideo({
   // The viewer's own pick stands; otherwise the first stream in the language.
   // A language with no stream of its own still plays one: the stream already
   // on, so picking it does not cut the ceremony off, else the default one
-  // (Hindi, else the first). The fallback shows only when the event has no
+  // (the space's language, else the first). The fallback shows only when the event has no
   // stream at all.
   const current =
     entries.find(
@@ -422,7 +425,8 @@ const EventView = () => {
    * it under `webuddhist-lang-pick` (see `src/i18n/index.ts`, `caches:
    * ['localStorage']`) and has read it back into `i18n.language` by the time
    * this renders, so the globes' choice survives closing the tab without a
-   * second copy of it kept here. English only when there is neither.
+   * second copy of it kept here. With neither, the space's own default
+   * (see `defaultLanguageForTradition`), set once the event has loaded.
    */
   const language =
     parseAppLanguage(params.get(LANG_QUERY_PARAM)) ??
@@ -434,7 +438,7 @@ const EventView = () => {
   // language of their own — a pick kept from an earlier visit, or a link's
   // `?lang=` — finds the picker already on it, so a language changed once is
   // still the one selected next time. A first visit has neither and leaves
-  // it unset: the picker opens on its default (Hindi, else the first stream).
+  // it unset: the picker opens on the space's default, else the first stream.
   const [videoLanguage, setVideoLanguage] = useState<string | undefined>(() =>
     parseAppLanguage(params.get(LANG_QUERY_PARAM)) || readLocalePick()
       ? language
@@ -628,6 +632,18 @@ const EventView = () => {
     retry: false,
     refetchOnWindowFocus: false,
   })
+
+  const spaceLanguage = defaultLanguageForTradition(data?.group_tradition?.code)
+  // A first visit (no `?lang=`, no earlier pick) opens in the space's
+  // language rather than the detector's Hindi. Not kept as a pick, so it
+  // follows the space on the next event. The stream picker stays unset, so
+  // it is not mistaken for a pick either (see `previousLanguage`).
+  useEffect(() => {
+    if (!data || parseAppLanguage(params.get(LANG_QUERY_PARAM)) || readLocalePick()) return
+    if (parseAppLanguage(i18n.language) === spaceLanguage) return
+    previousLanguage.current = spaceLanguage
+    void i18n.changeLanguage(spaceLanguage)
+  }, [data, params, i18n, spaceLanguage])
 
   // Online, the stream; in person, the text being recited. The choice is in
   // the URL, so a reload keeps it and a QR code in the hall can set it.
@@ -975,6 +991,7 @@ const EventView = () => {
                         eventId={data.id}
                         videos={data.youtube ?? []}
                         selectedLanguage={videoLanguage}
+                        defaultLanguage={spaceLanguage}
                         pageLanguage={language}
                         onLanguageChange={handleVideoLanguageChange}
                         soundOn={joined && !soundRefused && !userMuted}

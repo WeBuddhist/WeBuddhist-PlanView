@@ -116,10 +116,12 @@
       "read_paritta": "පිරිත් කියවන්න",
       "reconnecting": "නැවත සම්බන්ධ වෙමින්…",
       "transliteration": "අක්ෂර පරිවර්තනය",
+      "language": "භාෂාව",
       "noTranslation": "පරිවර්තනයක් නැත",
       "audio": "ශ්‍රව්‍ය",
       "settings": "සැකසීම්",
       "theme": "තේමාව",
+      "textSize": "අකුරු ප්‍රමාණය",
       "themes": {
         "dark": "අඳුරු",
         "light": "ආලෝක"

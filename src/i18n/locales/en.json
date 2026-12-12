@@ -116,10 +116,12 @@
       "read_paritta": "Read the paritta",
       "reconnecting": "Reconnecting…",
       "transliteration": "Transliteration",
+      "language": "Language",
       "noTranslation": "No translation",
       "audio": "Audio",
       "settings": "Settings",
       "theme": "Theme",
+      "textSize": "Text size",
       "themes": {
         "dark": "Dark",
         "light": "Light"
