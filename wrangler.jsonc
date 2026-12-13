@@ -31,6 +31,5 @@
     "LIBRARY_APP_NAME": "webuddhist",
     "LIBRARY_API_KEY": "{{LIBRARY_API_KEY}}",
     "APP_ENV":"prod"
-
   }
 }
