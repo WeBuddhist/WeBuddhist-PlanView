@@ -27,7 +27,7 @@
     "run_worker_first": ["/library/*"]
   },
   "vars": {
-    "LIBRARY_BASE_URL": "https://library.webuddhist.com",
+    "LIBRARY_BASE_URL": "https://library-prod.webuddhist.com",
     "LIBRARY_APP_NAME": "webuddhist",
     "LIBRARY_API_KEY": "{{LIBRARY_API_KEY}}"
   }
