@@ -1,7 +1,5 @@
 import { useState } from "react"
 
-import { SCRIPTS } from "pali_script_convertor"
-
 import { SubtaskContent } from "./subtask/SubtaskContent"
 
 import type { Subtask, Task } from "@/types/plan"
@@ -28,6 +26,7 @@ import { useTranslation } from "react-i18next"
 
 import { AudioPlayButton } from "./AudioPlayButton"
 import { track } from "@/lib/track"
+import { scriptChoice } from "./script-choice"
 
 
 
@@ -48,12 +47,6 @@ function isPaliTask(title: string): boolean {
     return title.toLowerCase().includes("chanting in pali")
 
 }
-
-
-
-/** The choice of a text as it was written. */
-
-const ORIGINAL = "original"
 
 
 
@@ -85,7 +78,13 @@ export function TaskSection({ task, index, audioURL }: TaskSectionProps) {
 
     const [picked, setPicked] = useState<string | null>(null)
 
-    const script = picked ?? automatic ?? (isPali ? SCRIPTS.RO : ORIGINAL)
+    const { own, value: script } = scriptChoice({
+        isPali,
+        hasLibrary: options.length > 0,
+        automatic,
+        picked,
+        labels: { original: t("transliteration.original") },
+    })
 
     const targetScript = script in SCRIPT_LABELS ? script : null
 
@@ -144,7 +143,7 @@ export function TaskSection({ task, index, audioURL }: TaskSectionProps) {
 
                         <TransliterationSelect
 
-                            own={isPali ? SCRIPT_LABELS : { [ORIGINAL]: t("transliteration.original") }}
+                            own={own}
 
                             options={options}
 

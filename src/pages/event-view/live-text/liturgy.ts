@@ -20,10 +20,15 @@ export interface Liturgy {
   segments: LiturgyRow[]
   /** The language it is recited in. */
   language: string
-  /** The library's line breaks of the recited text, by segment id. Not
-   * every segment has them. */
-  annotations: ReadonlyMap<string, AnnotatedLine[]>
 }
+
+/** The library's line breaks, by segment id. Not every segment has them. */
+export type LineBreaks = ReadonlyMap<string, AnnotatedLine[]>
+
+/** The ids of the recited segments, in order: the ones the library breaks
+ * into lines. */
+export const recitedSegmentIds = (liturgy: Pick<Liturgy, 'segments' | 'language'>): string[] =>
+  liturgy.segments.flatMap((row) => recitedSegment(row, liturgy.language)?.id ?? [])
 
 /** A verse as shown: lines of the recited text, and of its translation. */
 export interface Verse {
@@ -88,7 +93,7 @@ export function translationFor(
 /** The translation shown, with the library's line breaks for it. */
 export interface TranslationLines {
   language: string
-  annotations: ReadonlyMap<string, AnnotatedLine[]>
+  annotations: LineBreaks
 }
 
 /**
@@ -111,10 +116,12 @@ export function spelledVerses(
 
 /**
  * The verses to show, and which verse every segment id belongs to, in any
- * language: the operator may be driving the room from any edition.
+ * language: the operator may be driving the room from any edition. A verse
+ * the library has no line breaks for (yet) is broken where its markup is.
  */
 export function liturgyLines(
   liturgy: Liturgy | undefined,
+  recited: LineBreaks,
   translated: TranslationLines | null,
 ): {
   verses: Verse[]
@@ -125,7 +132,7 @@ export function liturgyLines(
 
   const linesOf = (
     segment: LiturgySegment | undefined,
-    annotations: ReadonlyMap<string, AnnotatedLine[]>,
+    annotations: LineBreaks,
   ): AnnotatedLine[] => {
     if (!segment) return []
     const annotated = annotations.get(segment.id)
@@ -145,7 +152,7 @@ export function liturgyLines(
       ? linesOf(translations?.[translated.language], translated.annotations)
       : []
     return {
-      recited: linesOf(recitedSegment(row, liturgy.language), liturgy.annotations),
+      recited: linesOf(recitedSegment(row, liturgy.language), recited),
       translation: translation.length ? translation : null,
     }
   })

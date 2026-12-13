@@ -1,18 +1,40 @@
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { liturgyLines, translationFor, translationLanguagesOf } from './liturgy'
+import { fetchAnnotatedLines } from '@/services/library/annotated-lines'
 import {
-  fetchAnnotations,
-  fetchLiturgy,
-  fetchOrderOfService,
-  fetchRecitationSettings,
-} from './liturgy-api'
+  liturgyLines,
+  recitedSegmentIds,
+  translationFor,
+  translationLanguagesOf,
+  type LineBreaks,
+} from './liturgy'
+import { fetchLiturgy, fetchOrderOfService, fetchRecitationSettings } from './liturgy-api'
 import type { LivePosition } from './live-room'
 
 /** How long the room may stay on a text the event does not list before the
  * page follows it there. Each move is sent once per edition, a fifth of a
  * second apart, and another edition of this text is not a new text. */
 const UNLISTED_TEXT_MS = 1000
+
+const NO_BREAKS: LineBreaks = new Map()
+
+/**
+ * The library's line breaks for these segments, all of one edition. The text
+ * shows broken where its markup is until they come, and takes them whenever
+ * they do: they take a few seconds, longer on a phone in the hall, so they
+ * are neither waited for nor given up on.
+ */
+function useLineBreaks(key: readonly unknown[], segmentIds: string[]): LineBreaks {
+  const { data } = useQuery({
+    queryKey: ['liturgyBreaks', ...key],
+    queryFn: () => fetchAnnotatedLines(segmentIds),
+    enabled: segmentIds.length > 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: 3,
+  })
+  return data ?? NO_BREAKS
+}
 
 /**
  * The text the room is reciting, and the verse it is on.
@@ -69,26 +91,25 @@ export function useLiturgy(
         : [],
     [liturgy, translationLanguage],
   )
-  // Line breaks are a refinement: the translation shows as run-on text until
-  // they come, and stays so if they do not.
-  const translationBreaks = useQuery({
-    queryKey: ['liturgyBreaks', liturgy?.text_id, translationLanguage],
-    queryFn: () => fetchAnnotations([translationIds]),
-    enabled: translationIds.length > 0,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    retry: false,
-  })
-  const breaks = translationBreaks.data
+  const recitedIds = useMemo(() => (liturgy ? recitedSegmentIds(liturgy) : []), [liturgy])
+  const recitedBreaks = useLineBreaks(
+    ['recited', liturgy?.text_id, liturgy?.language],
+    recitedIds,
+  )
+  const translationBreaks = useLineBreaks(
+    ['translation', liturgy?.text_id, translationLanguage],
+    translationIds,
+  )
   const { verses, verseBySegmentId } = useMemo(
     () =>
       liturgyLines(
         liturgy,
+        recitedBreaks,
         translationLanguage
-          ? { language: translationLanguage, annotations: breaks ?? new Map() }
+          ? { language: translationLanguage, annotations: translationBreaks }
           : null,
       ),
-    [liturgy, translationLanguage, breaks],
+    [liturgy, recitedBreaks, translationLanguage, translationBreaks],
   )
   const matched = position ? verseBySegmentId.get(position.segmentId) : undefined
 

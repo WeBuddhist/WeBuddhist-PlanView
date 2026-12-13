@@ -3,6 +3,7 @@ import { useAudioPlayer } from "../AudioPlayerContext"
 import { useTimeStamps } from "@/client_details/hooks"
 import useSeriesData from "../hooks/useSeriesData"
 import { transliteratedRows, type Transliteration } from "@/lib/transliterations"
+import { segmentLineRows, useSegmentLines } from "@/lib/segment-lines"
 
 interface SourceReferenceContentProps {
     content: string
@@ -63,6 +64,8 @@ export function SourceReferenceContent({
     const rows =
         (transliteration && transliteratedRows(transliteration, segmentIds, segments.length)) ??
         segments.map(() => null)
+    // Each row's lines as the library breaks them, where it is shown as written.
+    const libraryRows = segmentLineRows(segmentIds, segments.length, useSegmentLines(segmentIds))
 
     const extractTags = (html: string) => {
         const tags = html.match(/<[^>]+>/g)
@@ -92,6 +95,7 @@ export function SourceReferenceContent({
 
              const text = segments[index] ?? ""
              const isTibetan = lines ? transliteration?.script === "Tibt" : targetScript === "tb"
+             const libraryLines = !lines && !text.trim().startsWith("<h") ? libraryRows[index] : null
              
              const currentTimestampIndex = findActiveIndexByTimestamp(data, Number(currentTime))
              const shouldHighlight = currentTimestampIndex === index
@@ -103,7 +107,19 @@ export function SourceReferenceContent({
                         <span className="font-medium">{index + 1}. </span>
                     )}
                     <span className={isTibetan ? "tibetan-font" : undefined}>
-                        {lines?.join("\n") ?? (
+                        {lines?.join("\n") ??
+                            libraryLines?.map((line, lineIndex) => (
+                                <span key={lineIndex} className="block">
+                                    {line.map((run, runIndex) => (
+                                        <span
+                                            key={runIndex}
+                                            className={run.small ? "text-[0.72em] opacity-70" : undefined}
+                                        >
+                                            {targetScript ? convertPali(run.text, targetScript, SCRIPTS.RO) : run.text}
+                                        </span>
+                                    ))}
+                                </span>
+                            )) ?? (
                             <span dangerouslySetInnerHTML={{ __html: render(text) }} />
                         )}
                     </span>

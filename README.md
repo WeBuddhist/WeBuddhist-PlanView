@@ -57,6 +57,24 @@ Console → Authentication → Settings → **Authorized domains**. Make sure bo
 `plan.webuddhist.com` and `practice.webuddhist.com` are there (`localhost` is
 included by default).
 
+## Library API proxy
+
+The page reads the library (line breaks, transliterations) at `/library` on
+its own origin. Something must forward that path to the library and add its
+`X-Application` and `X-API-Key` headers:
+
+- **Development:** the Vite proxy in `vite.config.ts`, with the key from
+  `VITE_<ENV>_API_KEY` in `.env`.
+- **Production (Cloudflare):** the Worker in `worker/index.ts`. Its key is a
+  secret, set once per Worker:
+
+  ```bash
+  npx wrangler secret put LIBRARY_API_KEY
+  ```
+
+Without the key the library answers 401, and the live text shows each verse
+as one run-on line instead of its lines.
+
 ## Available Scripts
 
 - `npm run dev` - Start development server

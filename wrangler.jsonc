@@ -1,19 +1,33 @@
-// Cloudflare Workers deploy: serves the built site from dist/ as static assets.
+// Cloudflare Workers deploy: serves the built site from dist/ as static assets,
+// and forwards /library to the library API (worker/index.ts).
 //
 // Committed on purpose. Without a Wrangler config, `wrangler deploy` runs its
 // auto-configuration, which installs the newest @cloudflare/vite-plugin and
 // writes a wrangler.jsonc that plugin 2.x refuses to read, so every build
-// fails ("Found `wrangler.jsonc` but no `cloudflare.config.ts`"). The site
-// needs no Worker code, so no plugin is wanted at all.
+// fails ("Found `wrangler.jsonc` but no `cloudflare.config.ts`"). Wrangler
+// bundles the one Worker file itself, so no plugin is wanted at all.
+//
+// The library's key is a secret, set once in the dashboard or with
+// `npx wrangler secret put LIBRARY_API_KEY`. Without it the library answers
+// 401, and the live text shows each verse as one run-on line.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Must match the Worker's name in the Cloudflare dashboard.
   "name": "webuddhist-planview",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Every route (/event/:id, /series, ...) is the one index.html; the app
     // routes in the browser.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Only the library reaches the Worker; the site is served as before. Left
+    // to the assets, /library would answer with index.html.
+    "run_worker_first": ["/library/*"]
+  },
+  "vars": {
+    "LIBRARY_BASE_URL": "https://library.webuddhist.com",
+    "LIBRARY_APP_NAME": "webuddhist"
   }
 }

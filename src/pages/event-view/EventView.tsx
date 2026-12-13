@@ -352,16 +352,18 @@ function LiveVideo({
           {/* This event's app link: it opens the app on this event when it
               is installed and sends the visitor to their store when it is
               not. A new tab, so the ceremony keeps playing here. */}
-          <a
-            href={eventOpenUrl(eventId)}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => track('download_app_click', { wb_event_id: eventId })}
-            className="flex h-9 min-w-0 items-center gap-1.5 rounded-full bg-[#a9683f] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#95592f] active:translate-y-px"
-          >
-            <PhoneDownloadIcon className="size-5 shrink-0" />
-            <span className="truncate">{t('eventView.downloadApp')}</span>
-          </a>
+          {SHOW_GET_APP && (
+            <a
+              href={eventOpenUrl(eventId)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track('download_app_click', { wb_event_id: eventId })}
+              className="flex h-9 min-w-0 items-center gap-1.5 rounded-full bg-[#a9683f] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#95592f] active:translate-y-px"
+            >
+              <PhoneDownloadIcon className="size-5 shrink-0" />
+              <span className="truncate">{t('eventView.downloadApp')}</span>
+            </a>
+          )}
           {/* Wide screens only: a phone shares from its tab. */}
           <button
             type="button"
