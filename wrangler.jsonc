@@ -26,10 +26,11 @@
     // to the assets, /library would answer with index.html.
     "run_worker_first": ["/library/*"]
   },
+  // Plain values only. LIBRARY_API_KEY is a secret and must not be listed
+  // here: a var of the same name replaces the secret on every deploy, and
+  // nothing fills in a placeholder such as "{{LIBRARY_API_KEY}}".
   "vars": {
     "LIBRARY_BASE_URL": "https://library-prod.webuddhist.com",
-    "LIBRARY_APP_NAME": "webuddhist",
-    "LIBRARY_API_KEY": "{{LIBRARY_API_KEY}}",
-    "APP_ENV":"prod"
+    "LIBRARY_APP_NAME": "webuddhist"
   }
 }
