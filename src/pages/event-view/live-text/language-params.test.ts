@@ -1,6 +1,54 @@
 import { describe, expect, it } from 'vitest'
 import type { Transliteration } from '@/lib/transliterations'
-import { ORIGINAL, transliterationFromParam, transliterationParam } from './language-params'
+import {
+  ORIGINAL,
+  scriptName,
+  spellingChoices,
+  spellingFromParam,
+  transliterationFromParam,
+  transliterationParam,
+} from './language-params'
+
+const values = (textLanguage: string) => spellingChoices(textLanguage).map(({ value }) => value)
+
+describe('spellingChoices', () => {
+  it('offers Tibetan as written or said in Latin letters', () => {
+    expect(values('bo')).toEqual([ORIGINAL, 'Latn'])
+    expect(spellingChoices('bo')[1].spelling).toEqual({ kind: 'tibetan-phonetics' })
+  })
+
+  it('offers Pali as written or in each script the app writes it in', () => {
+    expect(values('pi')).toEqual([ORIGINAL, 'Sinh', 'Deva', 'Thai', 'Mymr', 'Beng', 'Tibt', 'Cyrl'])
+    expect(spellingChoices('pi')[2].spelling).toEqual({ kind: 'pali', script: 'hi' })
+  })
+
+  it('offers any other text only as written', () => {
+    expect(values('zh')).toEqual([ORIGINAL])
+  })
+})
+
+describe('scriptName', () => {
+  it("names a script in the page's language", () => {
+    expect(scriptName('Deva', 'en')).toBe('Devanagari')
+  })
+
+  it('names it in English where the language has no name for it', () => {
+    expect(scriptName('Deva', 'bo')).toBe('Devanagari')
+  })
+})
+
+describe('spellingFromParam', () => {
+  it("reads a script the text can be written in", () => {
+    expect(spellingFromParam('Deva', 'pi', 'en')).toBe('Deva')
+    expect(spellingFromParam('original', 'bo', 'en')).toBe(ORIGINAL)
+  })
+
+  it("falls back to the reader's own spelling for none or one the text lacks", () => {
+    expect(spellingFromParam(null, 'pi', 'si')).toBe('Sinh')
+    expect(spellingFromParam('Deva', 'bo', 'en')).toBe('Latn')
+    expect(spellingFromParam(null, 'bo', 'bo')).toBe(ORIGINAL)
+  })
+})
 
 const english: Transliteration = {
   id: 'en-1',

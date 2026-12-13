@@ -1,4 +1,6 @@
 import { transliterationKey, type Transliteration } from '@/lib/transliterations'
+import { SCRIPTS } from 'pali_script_convertor'
+import { spellingFor, type Spelling } from './spelling'
 
 /** The choice of the text as it was written, over the library's transliterations. */
 export const ORIGINAL = 'original'
@@ -7,6 +9,76 @@ export const ORIGINAL = 'original'
 export const TRANSLATION_PARAM = 'translation'
 /** `?transliteration=`: see `transliterationFromParam`. */
 export const TRANSLITERATION_PARAM = 'transliteration'
+
+/** A way the app spells a text out by itself, named by its ISO 15924 script. */
+export interface SpellingChoice {
+  value: string
+  spelling: Spelling
+}
+
+const AS_WRITTEN: SpellingChoice = { value: ORIGINAL, spelling: { kind: 'original' } }
+
+/** The scripts the app writes Roman Pali in, by ISO 15924 code. */
+const PALI_SCRIPTS: [string, string][] = [
+  ['Sinh', SCRIPTS.SI],
+  ['Deva', SCRIPTS.HI],
+  ['Thai', SCRIPTS.THAI],
+  ['Mymr', SCRIPTS.MY],
+  ['Beng', SCRIPTS.BENG],
+  ['Tibt', SCRIPTS.TIBT],
+  ['Cyrl', SCRIPTS.CYRL],
+]
+
+/**
+ * What a text in `textLanguage` can be read as when the library has no
+ * transliteration of it: as written, or spelled out by the app. Only
+ * choices that change the text.
+ */
+export function spellingChoices(textLanguage: string): SpellingChoice[] {
+  if (textLanguage === 'bo') {
+    return [AS_WRITTEN, { value: 'Latn', spelling: { kind: 'tibetan-phonetics' } }]
+  }
+  if (textLanguage === 'pi') {
+    return [
+      AS_WRITTEN,
+      ...PALI_SCRIPTS.map(([value, script]) => ({
+        value,
+        spelling: { kind: 'pali', script } as const,
+      })),
+    ]
+  }
+  return [AS_WRITTEN]
+}
+
+/** A script's name in `language`; in English where it has none for it. */
+export function scriptName(script: string, language: string): string {
+  const named = (locale: string) => {
+    try {
+      return new Intl.DisplayNames([locale], { type: 'script' }).of(script)
+    } catch {
+      return undefined
+    }
+  }
+  const own = named(language)
+  return own && own !== script ? own : (named('en') ?? script)
+}
+
+/**
+ * The spelling a link's `?transliteration=` picks, as one of
+ * `spellingChoices`: the one named, else the one the reader's own language
+ * reads the text in (see `spellingFor`).
+ */
+export function spellingFromParam(
+  value: string | null,
+  textLanguage: string,
+  reader: string,
+): string {
+  const choices = spellingChoices(textLanguage)
+  const named = choices.find((choice) => choice.value.toLowerCase() === value?.toLowerCase())
+  if (named) return named.value
+  const own = JSON.stringify(spellingFor(textLanguage, reader))
+  return (choices.find(({ spelling }) => JSON.stringify(spelling) === own) ?? AS_WRITTEN).value
+}
 
 const base = (code: string | null | undefined): string =>
   (code ?? '').trim().toLowerCase().split(/[-_]/)[0]

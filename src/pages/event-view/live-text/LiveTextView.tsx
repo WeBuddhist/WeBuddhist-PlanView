@@ -18,11 +18,14 @@ import LiveSettings from './LiveSettings'
 import Marquee from './Marquee'
 import { shortTitle } from './short-title'
 import { NO_TRANSLATION, recitedSegment, spelledVerses } from './liturgy'
-import { spellingFor } from './spelling'
+import type { Spelling } from './spelling'
 import {
   ORIGINAL,
   TRANSLATION_PARAM,
   TRANSLITERATION_PARAM,
+  scriptName,
+  spellingChoices,
+  spellingFromParam,
   transliterationFromParam,
   transliterationParam,
 } from './language-params'
@@ -152,9 +155,16 @@ export default function LiveTextView({
   )
 
   // With the library's transliterations, the app spells nothing out itself.
-  const spelling = useMemo(
-    () => (fromLibrary ? ({ kind: 'original' } as const) : spellingFor(textLanguage, language)),
-    [fromLibrary, textLanguage, language],
+  // Without them, it spells the text as the reader picks, else as their
+  // page language reads it.
+  const spellingChoice = spellingFromParam(params.get(TRANSLITERATION_PARAM), textLanguage, language)
+  const spelling = useMemo<Spelling>(
+    () =>
+      fromLibrary
+        ? { kind: 'original' }
+        : (spellingChoices(textLanguage).find(({ value }) => value === spellingChoice)?.spelling ??
+          { kind: 'original' }),
+    [fromLibrary, textLanguage, spellingChoice],
   )
   // One object while nothing in it changes, so verses are not drawn again.
   const style = useMemo<VerseStyle>(
@@ -201,7 +211,10 @@ export default function LiveTextView({
           label: transliterationLabel(option, library.options, t),
         })),
       ]
-    : undefined
+    : spellingChoices(textLanguage).map(({ value }) => ({
+        value,
+        label: value === ORIGINAL ? t('transliteration.original') : scriptName(value, language),
+      }))
   const translationOptions = [
     { value: NO_TRANSLATION, label: t('eventView.liveText.noTranslation') },
     ...translationLanguages.map((code) => ({ value: code, label: nativeLanguageName(code) })),
@@ -381,10 +394,13 @@ export default function LiveTextView({
           language={language}
           languages={languageOptions}
           onLanguageChange={onLanguageChange}
-          transliteration={transliterationChoice}
+          transliteration={fromLibrary ? transliterationChoice : spellingChoice}
           transliterations={transliterationOptions}
-          onTransliterationChange={(key) =>
-            setParam(TRANSLITERATION_PARAM, transliterationParam(key, library.options))
+          onTransliterationChange={(value) =>
+            setParam(
+              TRANSLITERATION_PARAM,
+              fromLibrary ? transliterationParam(value, library.options) : value,
+            )
           }
           translation={translationLanguage ?? NO_TRANSLATION}
           translations={translationOptions}

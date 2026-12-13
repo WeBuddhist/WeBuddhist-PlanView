@@ -49,9 +49,9 @@ function Picker({
  * The live text's settings: online or in person, its theme, its size, and
  * the languages it is read in.
  *
- * The language spells the text out too, unless the library has
- * transliterations of it: then those are a choice of their own, and the
- * language only sets the page's.
+ * Three choices of their own: the page's language, how the text is spelled
+ * (the library's transliterations, or the app's own spellings where it has
+ * none), and its translation.
  */
 export default function LiveSettings({
   switcher,
@@ -76,14 +76,14 @@ export default function LiveSettings({
   /** An index into `TEXT_SIZES`. */
   textSize: number
   onTextSizeChange: (textSize: number) => void
-  /** The page's language, which also says how the text is spelled. */
+  /** The page's language. */
   language: string
   languages: Choice[]
   onLanguageChange: (language: string) => void
-  /** The library's transliteration picked, by key, or the original. */
+  /** How the text is spelled: a library transliteration's key, an app
+   * spelling's script, or the original. */
   transliteration: string
-  /** The library's transliterations of the text; none when it has none. */
-  transliterations?: Choice[]
+  transliterations: Choice[]
   onTransliterationChange: (transliteration: string) => void
   translation: string
   translations: Choice[]
@@ -142,35 +142,22 @@ export default function LiveSettings({
           ))}
         </div>
       </div>
-      {transliterations ? (
-        <>
-          <Row label={t('eventView.liveText.language')}>
-            <Picker
-              label={t('eventView.liveText.language')}
-              value={language}
-              options={languages}
-              onChange={onLanguageChange}
-            />
-          </Row>
-          <Row label={t('eventView.liveText.transliteration')}>
-            <Picker
-              label={t('eventView.liveText.transliteration')}
-              value={transliteration}
-              options={transliterations}
-              onChange={onTransliterationChange}
-            />
-          </Row>
-        </>
-      ) : (
-        <Row label={t('eventView.liveText.transliteration')}>
-          <Picker
-            label={t('eventView.liveText.transliteration')}
-            value={language}
-            options={languages}
-            onChange={onLanguageChange}
-          />
-        </Row>
-      )}
+      <Row label={t('eventView.liveText.language')}>
+        <Picker
+          label={t('eventView.liveText.language')}
+          value={language}
+          options={languages}
+          onChange={onLanguageChange}
+        />
+      </Row>
+      <Row label={t('eventView.liveText.transliteration')}>
+        <Picker
+          label={t('eventView.liveText.transliteration')}
+          value={transliteration}
+          options={transliterations}
+          onChange={onTransliterationChange}
+        />
+      </Row>
       <Row label={t('eventView.liveText.translation')}>
         <Picker
           label={t('eventView.liveText.translation')}
