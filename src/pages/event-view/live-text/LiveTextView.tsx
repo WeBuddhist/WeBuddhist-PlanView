@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { Check, ChevronDown, Info, Settings2 } from 'lucide-react'
 import { BottomSheet } from '@/components/ui/atom/bottom-sheet'
 import { APP_LANGUAGES } from '@/i18n'
@@ -18,6 +19,13 @@ import Marquee from './Marquee'
 import { shortTitle } from './short-title'
 import { NO_TRANSLATION, recitedSegment, spelledVerses } from './liturgy'
 import { spellingFor } from './spelling'
+import {
+  ORIGINAL,
+  TRANSLATION_PARAM,
+  TRANSLITERATION_PARAM,
+  transliterationFromParam,
+  transliterationParam,
+} from './language-params'
 import type { VerseStyle } from './VerseText'
 import { TEXT_SIZES, themeStyle, useReadingPrefs } from './reading-prefs'
 import { useContents } from './use-contents'
@@ -27,9 +35,6 @@ import { useWakeLock } from './use-wake-lock'
 
 const glassButton =
   'flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--lt-glass)] text-[15px] font-semibold ring-1 ring-[var(--lt-rim)] backdrop-blur-xl transition hover:bg-[var(--lt-glass-hover)] active:scale-[.97]'
-
-/** The choice of the text as it was written, over the library's transliterations. */
-const ORIGINAL = 'original'
 
 const roundButton =
   'flex size-10 shrink-0 items-center justify-center rounded-full bg-[var(--lt-glass)] ring-1 ring-[var(--lt-rim)] backdrop-blur-xl hover:bg-[var(--lt-glass-hover)]'
@@ -84,6 +89,19 @@ export default function LiveTextView({
   useWakeLock()
   const room = useLiveRoom(eventId)
   const [prefs, changePrefs] = useReadingPrefs()
+  // A link's picks win over the ones kept on this device; a pick made here
+  // goes into the link, so it can be shared as it is read.
+  const [params, setParams] = useSearchParams()
+  const setParam = (name: string, value: string) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        next.set(name, value)
+        return next
+      },
+      { replace: true },
+    )
+  const translationPick = params.get(TRANSLATION_PARAM) ?? prefs.translation
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [contentsOpen, setContentsOpen] = useState(false)
   const [jump, setJump] = useState<{ verse: number } | null>(null)
@@ -103,7 +121,7 @@ export default function LiveTextView({
     order,
     verseBySegmentId,
     textId,
-  } = useLiturgy(eventId, reader, room.position, prefs.translation)
+  } = useLiturgy(eventId, reader, room.position, translationPick)
 
   const contents = useContents(liturgy, verseBySegmentId, verse, reader)
   const textLanguage = liturgy?.language ?? reader
@@ -120,8 +138,10 @@ export default function LiveTextView({
   )
   const library = useTransliterations([passage])
   const fromLibrary = library.options.length > 0
-  const [transliterationPick, setTransliterationPick] = useState<string | null>(null)
-  const transliterationChoice = transliterationPick ?? library.automatic ?? ORIGINAL
+  const transliterationChoice =
+    transliterationFromParam(params.get(TRANSLITERATION_PARAM), library.options) ??
+    library.automatic ??
+    ORIGINAL
   const transliteration = fromLibrary ? library.find(passage, transliterationChoice) : null
   const shownVerses = useMemo(
     () =>
@@ -363,10 +383,15 @@ export default function LiveTextView({
           onLanguageChange={onLanguageChange}
           transliteration={transliterationChoice}
           transliterations={transliterationOptions}
-          onTransliterationChange={setTransliterationPick}
+          onTransliterationChange={(key) =>
+            setParam(TRANSLITERATION_PARAM, transliterationParam(key, library.options))
+          }
           translation={translationLanguage ?? NO_TRANSLATION}
           translations={translationOptions}
-          onTranslationChange={(translation) => changePrefs({ translation })}
+          onTranslationChange={(translation) => {
+            changePrefs({ translation })
+            setParam(TRANSLATION_PARAM, translation)
+          }}
         />
       </BottomSheet>
     </section>
