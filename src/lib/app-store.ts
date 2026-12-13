@@ -29,8 +29,8 @@ export const PLAY_STORE_URL =
 export const APP_STORE_URL = 'https://apps.apple.com/app/webuddhist/id6745810914'
 
 /**
- * Whether the event page offers the "Get the app" section: the phone's third
- * tab and the web view's pane above the requests. Off unless
+ * Whether the event page offers the app: the header's "Get the app" button,
+ * the phone's third tab and the web view's pane above the requests. Off unless
  * `VITE_SHOW_GET_APP=true`, so a deployment opts in.
  */
 export const SHOW_GET_APP = import.meta.env.VITE_SHOW_GET_APP === 'true'

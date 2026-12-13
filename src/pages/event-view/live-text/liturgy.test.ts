@@ -5,7 +5,6 @@ const liturgy: Liturgy = {
   text_id: 'text-1',
   title: 'Praise',
   language: 'bo',
-  annotations: new Map(),
   segments: [
     {
       recitation: { bo: { id: 'bo-1', content: 'ཨོཾ་<br>ཇེ་བཙུན་མ།' } },
@@ -23,13 +22,13 @@ const english = { language: 'en', annotations: new Map() }
 
 describe('liturgyLines', () => {
   it('finds a verse by its id in any language, so any edition can drive it', () => {
-    const { verseBySegmentId } = liturgyLines(liturgy, english)
+    const { verseBySegmentId } = liturgyLines(liturgy, new Map(), english)
     expect(verseBySegmentId.get('bo-1')).toBe(0)
     expect(verseBySegmentId.get('zh-1')).toBe(0)
     expect(verseBySegmentId.get('bo-2')).toBe(1)
   })
   it('shows the recited text with its translation, as plain text', () => {
-    const { verses } = liturgyLines(liturgy, english)
+    const { verses } = liturgyLines(liturgy, new Map(), english)
     expect(verses[0]).toEqual({
       recited: [plain('ཨོཾ་'), plain('ཇེ་བཙུན་མ།')],
       translation: [plain('Om, noble lady'), ],
@@ -37,24 +36,25 @@ describe('liturgyLines', () => {
     expect(verses[1].translation).toBeNull()
   })
   it('shows the translation picked', () => {
-    const { verses } = liturgyLines(liturgy, { language: 'zh', annotations: new Map() })
+    const { verses } = liturgyLines(liturgy, new Map(), { language: 'zh', annotations: new Map() })
     expect(verses[0].translation).toEqual([plain('嗡')])
   })
   it('shows no translation when none is picked', () => {
-    expect(liturgyLines(liturgy, null).verses[0].translation).toBeNull()
+    expect(liturgyLines(liturgy, new Map(), null).verses[0].translation).toBeNull()
   })
   it('breaks a verse where the library does, in either language', () => {
     const lines = [plain('ཨོཾ་'), [{ text: 'ལན་གསུམ།', small: true }]]
     const glossed = [plain('Om,'), plain('noble lady')]
     const { verses } = liturgyLines(
-      { ...liturgy, annotations: new Map([['bo-1', lines]]) },
+      liturgy,
+      new Map([['bo-1', lines]]),
       { language: 'en', annotations: new Map([['en-1', glossed]]) },
     )
     expect(verses[0].recited).toEqual(lines)
     expect(verses[0].translation).toEqual(glossed)
   })
   it('has nothing without a liturgy', () => {
-    expect(liturgyLines(undefined, null).verses).toEqual([])
+    expect(liturgyLines(undefined, new Map(), null).verses).toEqual([])
   })
 })
 
