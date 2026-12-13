@@ -3,6 +3,11 @@ import { transliterationKey, type Transliteration } from '@/lib/transliterations
 /** The choice of the text as it was written, over the library's transliterations. */
 export const ORIGINAL = 'original'
 
+/** `?translation=`: a language code, or `NO_TRANSLATION`. */
+export const TRANSLATION_PARAM = 'translation'
+/** `?transliteration=`: see `transliterationFromParam`. */
+export const TRANSLITERATION_PARAM = 'transliteration'
+
 const base = (code: string | null | undefined): string =>
   (code ?? '').trim().toLowerCase().split(/[-_]/)[0]
 
