@@ -1,5 +1,6 @@
 /**
- * The site's Worker: the built page, and the library behind our own origin.
+ * The site's Worker: the built page, the library behind our own origin, and
+ * visits to a page sent on to webuddhist.com (see `webuddhist-redirect.ts`).
  *
  * The page asks the library for its line breaks and transliterations at
  * /library, as webuddhist.com does. There nginx forwards them upstream and
@@ -7,6 +8,8 @@
  * key stays a Worker secret and never reaches the bundle. In development
  * vite.config.ts proxies /library the same way: the two must stay in step.
  */
+
+import { webuddhistLocation } from './webuddhist-redirect'
 
 const LIBRARY_PREFIX = /^\/library(?=\/)/
 
@@ -37,11 +40,17 @@ function forwardToLibrary(request: Request, env: Env): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (LIBRARY_PREFIX.test(new URL(request.url).pathname)) {
+    const url = new URL(request.url)
+    if (LIBRARY_PREFIX.test(url.pathname)) {
       return forwardToLibrary(request, env)
     }
-    // wrangler.jsonc sends only /library here; should that list ever widen,
-    // every other path is still the site.
+    // Only the page itself moves on. In another site's frame it stays:
+    // webuddhist.com will not be framed. A browser that does not say which
+    // it is gets the page here too.
+    if (request.headers.get('Sec-Fetch-Dest') === 'document') {
+      const location = webuddhistLocation(url)
+      if (location) return Response.redirect(location, 302)
+    }
     return env.ASSETS.fetch(request)
   },
 }

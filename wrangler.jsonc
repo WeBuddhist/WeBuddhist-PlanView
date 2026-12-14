@@ -23,9 +23,11 @@
     // Every route (/event/:id, /series, ...) is the one index.html; the app
     // routes in the browser.
     "not_found_handling": "single-page-application",
-    // Only the library reaches the Worker; the site is served as before. Left
-    // to the assets, /library would answer with index.html.
-    "run_worker_first": ["/library/*"]
+    // The library and the site's pages reach the Worker: /library is
+    // forwarded upstream (left to the assets it would answer with
+    // index.html), and a visit to a page is sent on to webuddhist.com. The
+    // built bundles under /assets are served as before.
+    "run_worker_first": ["/*", "!/assets/*"]
   },
   // Plain values only. LIBRARY_API_KEY is a secret and must not be listed
   // here: a var of the same name replaces the secret on every deploy, and

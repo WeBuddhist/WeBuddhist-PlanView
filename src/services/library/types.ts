@@ -22,6 +22,18 @@ export type LibraryEdition = {
   text_id: string
 }
 
+/** One segment of an edition aligned to one of another's. */
+export type LibraryAlignmentPair = {
+  source_segment: { id: string }
+  target_segment: { id: string }
+}
+
+/** A library text, as far as alignments need it. */
+export type LibraryTextKin = {
+  id: string
+  translation_of?: string | null
+}
+
 /** An edition spelling the root out in another script, as the library lists it. */
 export type LibraryTransliterationEdition = {
   id: string

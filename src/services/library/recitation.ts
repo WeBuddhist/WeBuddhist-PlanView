@@ -1,4 +1,5 @@
-import { fetchEditionContent } from './api.ts'
+import { resolveTranslationSegmentIds } from './alignments.ts'
+import { fetchEditionContent, fetchSegmentContent } from './api.ts'
 import { LibraryError, isNotFound, libraryGet, libraryGetOrNull } from './client.ts'
 import { sliceByCodePoints } from './lines.ts'
 import type { LibraryEdition, LibraryPage, LibrarySegmentSpan, LocalizedTitle } from './types.ts'
@@ -6,7 +7,13 @@ import type { LibraryEdition, LibraryPage, LibrarySegmentSpan, LocalizedTitle } 
 const PAGE = 500
 
 /** One segment of a version of the text. */
-export type RecitationSegment = { id: string; content: string }
+export type RecitationSegment = {
+  id: string
+  content: string
+  /** Every segment the verse joins, in order, where its version gives it in
+   * more than one; `id` is the first. */
+  ids?: string[]
+}
 
 /** One verse, in each language asked for that has it. */
 export type RecitationRow = {
@@ -111,33 +118,102 @@ async function spansOf(editionId: string): Promise<LibrarySegmentSpan[]> {
   }
 }
 
+/** A version of the text as read: its first critical edition's segments,
+ * in order. */
+type Version = { text: LibraryText; editionId: string; segments: RecitationSegment[] }
+
 /**
- * A version's segments, in order, from its first critical edition. An
- * edition not segmented yet is one segment, named by the edition.
+ * A version read from its first critical edition. An edition not segmented
+ * yet is one segment, named by the edition. Null for a version with no
+ * critical edition.
  */
-async function segmentsOf(textId: string): Promise<RecitationSegment[]> {
+async function readVersion(text: LibraryText): Promise<Version | null> {
   const editions = await libraryGet<LibraryEdition[]>(
-    `/v2/texts/${textId}/editions`,
+    `/v2/texts/${text.id}/editions`,
     { edition_type: 'critical' },
     'text editions',
   )
   const edition = editions?.[0]
-  if (!edition) return []
+  if (!edition) return null
   const spans = await spansOf(edition.id)
   const content = (await fetchEditionContent(edition.id)) ?? ''
-  if (spans.length === 0) return content ? [{ id: edition.id, content }] : []
-  return spans.map((span) => ({
-    id: span.id,
-    content: (span.lines ?? [])
-      .map(({ start, end }) => sliceByCodePoints(content, start, end))
-      .join('\n'),
-  }))
+  const segments =
+    spans.length > 0
+      ? spans.map((span) => ({
+          id: span.id,
+          content: (span.lines ?? [])
+            .map(({ start, end }) => sliceByCodePoints(content, start, end))
+            .join('\n'),
+        }))
+      : content
+        ? [{ id: edition.id, content }]
+        : []
+  return { text, editionId: edition.id, segments }
+}
+
+/**
+ * What `version` gives for each verse of `base`, verse by verse.
+ *
+ * A version is not cut where its original is - a verse may go untranslated -
+ * so its nth segment need not be the nth verse's: each verse is given the
+ * segments the library aligns to it, joined where there are several. A
+ * segment aligned to several verses is given to the first, so it is read
+ * once. Only a version the library has no alignment for is taken a segment
+ * to a verse.
+ *
+ * An alignment can name a segment of another segmentation of the version's
+ * edition, which its own does not list; that one is read by itself.
+ */
+async function versesOf(version: Version, base: Version): Promise<(RecitationSegment | undefined)[]> {
+  if (version === base) return base.segments
+  const aligned = await resolveTranslationSegmentIds({
+    segmentIds: base.segments.map(({ id }) => id),
+    editionId: base.editionId,
+    editionTextId: base.text.id,
+    editionText: base.text,
+    versionEditionId: version.editionId,
+    versionTextId: version.text.id,
+    versionText: version.text,
+  })
+  if (aligned.size === 0) return version.segments
+
+  const byId = new Map(version.segments.map((segment) => [segment.id, segment]))
+  const unlisted = [...new Set([...aligned.values()].flat())].filter((id) => !byId.has(id))
+  const unlistedSegments = await Promise.all(
+    unlisted.map(async (id) => ({ id, content: (await fetchSegmentContent(id).catch(() => null)) ?? '' })),
+  )
+  unlistedSegments.filter(({ content }) => content).forEach((segment) => byId.set(segment.id, segment))
+
+  // A verse's segments are read in the version's order; the alignment lists
+  // them in its own. One the version does not list comes after those it does.
+  const order = new Map(version.segments.map(({ id }, index) => [id, index]))
+  const place = (id: string) => order.get(id) ?? Infinity
+  const given = new Set<string>()
+  return base.segments.map(({ id }) => {
+    const parts = (aligned.get(id) ?? [])
+      .filter((target) => !given.has(target))
+      .flatMap((target) => byId.get(target) ?? [])
+      .sort((a, b) => place(a.id) - place(b.id))
+    parts.forEach((part) => given.add(part.id))
+    return joined(parts)
+  })
+}
+
+/** A verse given in `parts`: the one segment, or all of them joined into one
+ * that names each. */
+function joined(parts: RecitationSegment[]): RecitationSegment | undefined {
+  if (parts.length <= 1) return parts[0]
+  return {
+    id: parts[0].id,
+    content: parts.map(({ content }) => content).join('\n'),
+    ids: parts.map(({ id }) => id),
+  }
 }
 
 /**
  * A text read for reciting, straight from the library: its versions in the
- * languages asked for, lined up verse by verse - the nth segment of each is
- * the nth verse. As the backend's /recitations endpoint gives it.
+ * languages asked for, lined up with the verses of the version in
+ * `request.language`. Every version is read at once.
  *
  * Fails with a 404 when the text has no version in `request.language`.
  */
@@ -150,9 +226,10 @@ export async function fetchLibraryRecitation(
   if (!text) throw new LibraryError('text not found', 404)
 
   const candidates = [text, ...(await versionsOf(text))]
-  const byLanguage = new Map<string, string>()
-  for (const { id, language } of candidates) {
-    if (language && !byLanguage.has(language)) byLanguage.set(language, id)
+  const byLanguage = new Map<string, LibraryText>()
+  for (const candidate of candidates) {
+    const { language } = candidate
+    if (language && !byLanguage.has(language)) byLanguage.set(language, candidate)
   }
   if (!byLanguage.has(request.language)) {
     throw new LibraryError(`no ${request.language} version`, 404)
@@ -170,26 +247,36 @@ export async function fetchLibraryRecitation(
   const languages = [
     ...new Set([request.language, ...Object.values(buckets).flat()]),
   ].filter((language) => byLanguage.has(language))
-  const segments = new Map(
+  const versions = new Map(
     await Promise.all(
       languages.map(
         async (language) =>
-          [language, await segmentsOf(byLanguage.get(language)!).catch(() => [])] as const,
+          [language, await readVersion(byLanguage.get(language)!).catch(() => null)] as const,
       ),
+    ),
+  )
+  const base = versions.get(request.language)
+  const verses = new Map(
+    await Promise.all(
+      languages.map(async (language) => {
+        const version = versions.get(language)
+        const placed = version && base ? await versesOf(version, base).catch(() => []) : []
+        return [language, placed] as const
+      }),
     ),
   )
 
   const pick = (wanted: string[], index: number) =>
     Object.fromEntries(
       wanted.flatMap((language) => {
-        const segment = segments.get(language)?.[index]
+        const segment = verses.get(language)?.[index]
         return segment ? [[language, segment]] : []
       }),
     )
   return {
     text_id: text.id,
     title: titleOf(text.title, text.language),
-    segments: (segments.get(request.language) ?? []).map((_, index) => ({
+    segments: (base?.segments ?? []).map((_, index) => ({
       recitation: pick(buckets.recitation, index),
       translations: pick(buckets.translations, index),
       transliterations: pick(buckets.transliterations, index),

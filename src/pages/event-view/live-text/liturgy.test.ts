@@ -53,6 +53,35 @@ describe('liturgyLines', () => {
     expect(verses[0].recited).toEqual(lines)
     expect(verses[0].translation).toEqual(glossed)
   })
+  describe('a verse translated in several segments', () => {
+    const joined: Liturgy = {
+      ...liturgy,
+      segments: [
+        {
+          recitation: { bo: { id: 'bo-1', content: 'ཨོཾ་ཏཱ་རེ།' } },
+          translations: { en: { id: 'en-1', content: 'Om\nTare', ids: ['en-1', 'en-2'] } },
+        },
+      ],
+    }
+    it('is found by any of them', () => {
+      const { verseBySegmentId } = liturgyLines(joined, new Map(), english)
+      expect(verseBySegmentId.get('en-1')).toBe(0)
+      expect(verseBySegmentId.get('en-2')).toBe(0)
+    })
+    it('shows each of them as the library breaks it', () => {
+      const annotations = new Map([
+        ['en-1', [plain('Om,')]],
+        ['en-2', [plain('Tare!')]],
+      ])
+      const { verses } = liturgyLines(joined, new Map(), { language: 'en', annotations })
+      expect(verses[0].translation).toEqual([plain('Om,'), plain('Tare!')])
+    })
+    it('keeps its own text whole where the library breaks only some of them', () => {
+      const annotations = new Map([['en-1', [plain('Om,')]]])
+      const { verses } = liturgyLines(joined, new Map(), { language: 'en', annotations })
+      expect(verses[0].translation).toEqual([plain('Om'), plain('Tare')])
+    })
+  })
   it('has nothing without a liturgy', () => {
     expect(liturgyLines(undefined, new Map(), null).verses).toEqual([])
   })

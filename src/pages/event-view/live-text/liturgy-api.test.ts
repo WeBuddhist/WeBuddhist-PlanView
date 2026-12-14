@@ -30,10 +30,20 @@ const post = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/api', () => ({ default: { post } }))
 
 import * as client from '@/services/library/client'
+import { clearAlignmentCache } from '@/services/library/alignments'
 import { fetchLiturgy } from './liturgy-api'
 
 const routes = (client as unknown as { routes: Map<string, unknown> }).routes
 const page = (items: unknown[], has_more = false) => ({ items, has_more })
+
+/** The library's alignment of one edition's segments to another's, stored in
+ * that direction: each pair is [source segment, target segment]. */
+function aligned(source: string, target: string, pairs: [string, string][]) {
+  routes.set(
+    `/v2/editions/${source}/alignments/${target}`,
+    page(pairs.map(([from, to]) => ({ source_segment: { id: from }, target_segment: { id: to } }))),
+  )
+}
 
 /** A text in the library, read through its first critical edition. */
 function text(
@@ -59,6 +69,7 @@ function text(
 beforeEach(() => {
   routes.clear()
   vi.clearAllMocks()
+  clearAlignmentCache()
 })
 
 describe('fetchLiturgy', () => {
@@ -88,6 +99,90 @@ describe('fetchLiturgy', () => {
       ],
     })
     expect(post).not.toHaveBeenCalled()
+  })
+
+  it('pairs a translation with the verse the library aligns it to, leaving a verse with none untranslated', async () => {
+    text('TARA', 'bo', ['ཨོཾ།', 'ཏཱ་རེ།', 'ཏུཏྟཱ་རེ།'], { translations: ['TARA-EN'] })
+    text('TARA-EN', 'en', ['Om', 'Tuttare'], { translation_of: 'TARA' })
+    aligned('TARA-EN-ed', 'TARA-ed', [
+      ['TARA-EN-1', 'TARA-1'],
+      ['TARA-EN-2', 'TARA-3'],
+    ])
+
+    const liturgy = await fetchLiturgy('TARA', 'en', 'bo')
+
+    expect(liturgy.segments.map((row) => row.translations)).toEqual([
+      { en: { id: 'TARA-EN-1', content: 'Om' } },
+      {},
+      { en: { id: 'TARA-EN-2', content: 'Tuttare' } },
+    ])
+  })
+
+  it('shows a translation aligned to two verses once, under the first', async () => {
+    text('TARA', 'bo', ['ཨོཾ།', 'ཏཱ་རེ།'], { translations: ['TARA-EN'] })
+    text('TARA-EN', 'en', ['Om Tare'], { translation_of: 'TARA' })
+    aligned('TARA-EN-ed', 'TARA-ed', [
+      ['TARA-EN-1', 'TARA-1'],
+      ['TARA-EN-1', 'TARA-2'],
+    ])
+
+    const liturgy = await fetchLiturgy('TARA', 'en', 'bo')
+
+    expect(liturgy.segments.map((row) => row.translations)).toEqual([
+      { en: { id: 'TARA-EN-1', content: 'Om Tare' } },
+      {},
+    ])
+  })
+
+  it("joins a verse's segments in the order its version reads, naming every one", async () => {
+    text('TARA', 'bo', ['ཨོཾ་ཏཱ་རེ།'], { translations: ['TARA-EN'] })
+    text('TARA-EN', 'en', ['Om', 'Tare'], { translation_of: 'TARA' })
+    aligned('TARA-EN-ed', 'TARA-ed', [
+      ['TARA-EN-2', 'TARA-1'],
+      ['TARA-EN-1', 'TARA-1'],
+    ])
+
+    const liturgy = await fetchLiturgy('TARA', 'en', 'bo')
+
+    expect(liturgy.segments[0].translations).toEqual({
+      en: { id: 'TARA-EN-1', content: 'Om\nTare', ids: ['TARA-EN-1', 'TARA-EN-2'] },
+    })
+  })
+
+  it("reads a translation aligned to a segment outside its edition's segmentation from that segment", async () => {
+    text('TARA', 'bo', ['ཨོཾ།'], { translations: ['TARA-EN'] })
+    text('TARA-EN', 'en', ['Om'], { translation_of: 'TARA' })
+    aligned('TARA-EN-ed', 'TARA-ed', [['TARA-EN-other', 'TARA-1']])
+    routes.set('/v2/segments/TARA-EN-other/content', 'Om, from another cut')
+
+    const liturgy = await fetchLiturgy('TARA', 'en', 'bo')
+
+    expect(liturgy.segments[0].translations).toEqual({
+      en: { id: 'TARA-EN-other', content: 'Om, from another cut' },
+    })
+  })
+
+  it('pairs two translations of one original through the verses of that original', async () => {
+    text('ROOT', 'sa', ['oṃ', 'tāre', 'tuttāre'], { translations: ['TARA', 'TARA-EN'] })
+    text('TARA', 'bo', ['ཨོཾ།', 'ཏཱ་རེ།', 'ཏུཏྟཱ་རེ།'], { translation_of: 'ROOT' })
+    text('TARA-EN', 'en', ['Om', 'Tuttare'], { translation_of: 'ROOT' })
+    aligned('TARA-ed', 'ROOT-ed', [
+      ['TARA-1', 'ROOT-1'],
+      ['TARA-2', 'ROOT-2'],
+      ['TARA-3', 'ROOT-3'],
+    ])
+    aligned('TARA-EN-ed', 'ROOT-ed', [
+      ['TARA-EN-1', 'ROOT-1'],
+      ['TARA-EN-2', 'ROOT-3'],
+    ])
+
+    const liturgy = await fetchLiturgy('TARA', 'en', 'bo')
+
+    expect(liturgy.segments.map((row) => row.translations?.en)).toEqual([
+      { id: 'TARA-EN-1', content: 'Om' },
+      undefined,
+      { id: 'TARA-EN-2', content: 'Tuttare' },
+    ])
   })
 
   it('gives every translation the library has, whatever languages the event follows', async () => {
