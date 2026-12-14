@@ -48,12 +48,13 @@ export async function fetchShortTitles(textId: string): Promise<Map<string, stri
 }
 
 export interface RecitationSettings {
-  followed_languages: string[]
+  /** Sent by the backend; the page offers every translation the library has
+   * instead. */
+  followed_languages?: string[]
   fallback_language?: string | null
 }
 
 const DEFAULT_SETTINGS: RecitationSettings = {
-  followed_languages: ['bo', 'en', 'zh'],
   fallback_language: 'bo',
 }
 
@@ -72,12 +73,10 @@ export async function fetchRecitationSettings(eventId: string): Promise<Recitati
  * Asked for in its own language first — the edition the operator drives, so
  * its segment ids are the ones the room sends — then the event's, then the
  * reader's, since a text has no version in some languages.
- * Every language the event follows is asked for as a translation, with the
- * reader's and English: the operator may be clicking through any of them,
- * and these are what the reader can pick from. Not every language the app
- * speaks: each one is a whole edition to download. The library's
- * line breaks are not waited for here: they take several seconds of their own
- * (see `useLiturgy`).
+ * Every translation the library has is asked for, whatever languages the
+ * event follows: these are what the reader can pick from, and the operator
+ * may be clicking through any of them. The library's line breaks are not
+ * waited for here: they take several seconds of their own (see `useLiturgy`).
  */
 export async function fetchLiturgy(
   textId: string,
@@ -87,16 +86,6 @@ export async function fetchLiturgy(
 ): Promise<Liturgy> {
   const eventLanguage = settings.fallback_language || 'bo'
   const languages = [...new Set([textLanguage || eventLanguage, eventLanguage, reader, 'en'])]
-  const translations = [
-    ...new Set([
-      ...(settings.followed_languages?.length
-        ? settings.followed_languages
-        : DEFAULT_SETTINGS.followed_languages),
-      eventLanguage,
-      reader,
-      'en',
-    ]),
-  ]
 
   let notFound: unknown
   for (const language of languages) {
@@ -104,7 +93,7 @@ export async function fetchLiturgy(
       const text = await fetchLibraryRecitation(textId, {
         language,
         recitation: [language],
-        translations: translations.filter((code) => code !== language),
+        translations: 'all',
       })
       return { ...text, language }
     } catch (error) {

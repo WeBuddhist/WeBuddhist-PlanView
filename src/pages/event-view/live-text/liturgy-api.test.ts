@@ -90,6 +90,24 @@ describe('fetchLiturgy', () => {
     expect(post).not.toHaveBeenCalled()
   })
 
+  it('gives every translation the library has, whatever languages the event follows', async () => {
+    text('TARA', 'bo', ['ཨོཾ།'], { translations: ['TARA-EN', 'TARA-FR', 'TARA-IT'] })
+    text('TARA-EN', 'en', ['Om'], { translation_of: 'TARA' })
+    text('TARA-FR', 'fr', ['Om (fr)'], { translation_of: 'TARA' })
+    text('TARA-IT', 'it', ['Om (it)'], { translation_of: 'TARA' })
+
+    const liturgy = await fetchLiturgy('TARA', 'en', 'bo', {
+      followed_languages: ['bo', 'en', 'zh'],
+      fallback_language: 'bo',
+    })
+
+    expect(liturgy.segments[0].translations).toEqual({
+      en: { id: 'TARA-EN-1', content: 'Om' },
+      fr: { id: 'TARA-FR-1', content: 'Om (fr)' },
+      it: { id: 'TARA-IT-1', content: 'Om (it)' },
+    })
+  })
+
   it("recites in the event's language when the text has none of its own given", async () => {
     text('PALI', 'pi', ['namo tassa'], { translations: ['PALI-BO'] })
     text('PALI-BO', 'bo', ['ན་མོ།'], { translation_of: 'PALI' })

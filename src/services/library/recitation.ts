@@ -20,7 +20,9 @@ export type RecitationRequest = {
   /** The language whose version sets the verses. */
   language: string
   recitation: string[]
-  translations: string[]
+  /** Languages to translate into; `'all'` for every version the library has
+   * in a language other than `language`. */
+  translations: string[] | 'all'
   transliterations?: string[]
   adaptations?: string[]
 }
@@ -158,7 +160,10 @@ export async function fetchLibraryRecitation(
 
   const buckets = {
     recitation: request.recitation,
-    translations: request.translations,
+    translations:
+      request.translations === 'all'
+        ? [...byLanguage.keys()].filter((language) => language !== request.language)
+        : request.translations,
     transliterations: request.transliterations ?? [],
     adaptations: request.adaptations ?? [],
   }
