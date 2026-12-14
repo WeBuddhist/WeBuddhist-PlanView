@@ -3,7 +3,13 @@ import type { AnnotatedLine } from '@/services/library/annotated-lines'
 export interface LiturgySegment {
   id: string
   content: string
+  /** Every segment the verse joins, in order, where its version gives it in
+   * more than one; `id` is the first. */
+  ids?: string[]
 }
+
+/** Every segment id the segment goes by: one, or each of those it joins. */
+export const segmentIdsOf = (segment: LiturgySegment): string[] => segment.ids ?? [segment.id]
 
 /** One verse, in each language it comes in. */
 export interface LiturgyRow {
@@ -117,7 +123,8 @@ export function spelledVerses(
 /**
  * The verses to show, and which verse every segment id belongs to, in any
  * language: the operator may be driving the room from any edition. A verse
- * the library has no line breaks for (yet) is broken where its markup is.
+ * the library has no line breaks for (yet) - or, where it joins several
+ * segments, not for all of them - is broken where its markup is.
  */
 export function liturgyLines(
   liturgy: Liturgy | undefined,
@@ -135,16 +142,19 @@ export function liturgyLines(
     annotations: LineBreaks,
   ): AnnotatedLine[] => {
     if (!segment) return []
-    const annotated = annotations.get(segment.id)
-    return annotated?.length ? annotated : plainLines(segment.content)
+    const annotated = segmentIdsOf(segment).map((id) => annotations.get(id))
+    return annotated.every((lines) => lines?.length)
+      ? annotated.flatMap((lines) => lines ?? [])
+      : plainLines(segment.content)
   }
 
   const verses = liturgy.segments.map((row, index) => {
     const { recitation, translations, transliterations, adaptations } = row
     for (const bucket of [recitation, translations, transliterations, adaptations]) {
       for (const segment of Object.values(bucket ?? {})) {
-        if (segment?.id && !verseBySegmentId.has(segment.id)) {
-          verseBySegmentId.set(segment.id, index)
+        if (!segment?.id) continue
+        for (const id of segmentIdsOf(segment)) {
+          if (!verseBySegmentId.has(id)) verseBySegmentId.set(id, index)
         }
       }
     }

@@ -1,8 +1,11 @@
 import { libraryGet, libraryGetOrNull } from "./client.ts"
 import type {
+  LibraryAlignmentPair,
+  LibraryEdition,
   LibraryPage,
   LibraryRecording,
   LibrarySegmentSpan,
+  LibraryTextKin,
   SegmentLine,
 } from "./types.ts"
 
@@ -51,6 +54,39 @@ export const fetchEditionRecordings = async (
 /** Same-origin URL the browser can hand straight to an `<audio>` element. */
 export const recordingAudioUrl = (recordingId: string) =>
   `/library/v2/recordings/${recordingId}/audio`
+
+/** A text, as far as alignments need it; null when the library has no such text. */
+export const fetchTextById = (textId: string) =>
+  libraryGetOrNull<LibraryTextKin>(`/v2/texts/${textId}`, undefined, "text")
+
+export const fetchTextEditions = (textId: string) =>
+  libraryGet<LibraryEdition[]>(
+    `/v2/texts/${textId}/editions`,
+    { edition_type: "critical" },
+    "text editions",
+  )
+
+/** The pairs aligning one edition's segments to another's; null when the
+ * library has not aligned them in this direction. */
+export const fetchAlignmentPairs = (
+  sourceEditionId: string,
+  targetEditionId: string,
+  limit: number,
+  offset: number,
+) =>
+  libraryGetOrNull<LibraryPage<LibraryAlignmentPair>>(
+    `/v2/editions/${sourceEditionId}/alignments/${targetEditionId}`,
+    { limit, offset },
+    "edition alignments",
+  )
+
+/** A segment's text; null when the library has no such segment. */
+export const fetchSegmentContent = (segmentId: string) =>
+  libraryGetOrNull<string>(
+    `/v2/segments/${segmentId}/content`,
+    undefined,
+    "segment content",
+  )
 
 /** Which edition a segment belongs to; null when the library has no such segment. */
 export const fetchSegmentDetail = (segmentId: string) =>

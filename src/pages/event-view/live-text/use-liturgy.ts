@@ -4,6 +4,7 @@ import { fetchAnnotatedLines } from '@/services/library/annotated-lines'
 import {
   liturgyLines,
   recitedSegmentIds,
+  segmentIdsOf,
   translationFor,
   translationLanguagesOf,
   type LineBreaks,
@@ -86,8 +87,10 @@ export function useLiturgy(
   const translationIds = useMemo(
     () =>
       translationLanguage
-        ? (liturgy?.segments.flatMap((row) => row.translations?.[translationLanguage]?.id ?? []) ??
-          [])
+        ? (liturgy?.segments.flatMap((row) => {
+            const segment = row.translations?.[translationLanguage]
+            return segment ? segmentIdsOf(segment) : []
+          }) ?? [])
         : [],
     [liturgy, translationLanguage],
   )
